@@ -12,7 +12,7 @@ It takes about ten minutes, most of it Xcode if you do not have it.
 ## 2. HyperBlood itself
 
 ```bash
-git clone <address of this repository> HyperBlood
+git clone https://github.com/Gromsi/HyperBlood.git
 ```
 ```bash
 cd HyperBlood && ./hyperblood setup

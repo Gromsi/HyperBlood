@@ -23,7 +23,7 @@
 ## Install
 
 ```bash
-git clone <address of this repository> HyperBlood
+git clone https://github.com/Gromsi/HyperBlood.git
 ```
 ```bash
 cd HyperBlood && ./hyperblood setup
