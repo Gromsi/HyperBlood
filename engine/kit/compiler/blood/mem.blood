@@ -1,0 +1,157 @@
+namespace game
+
+// Plain reading and writing of memory, the only place where Blood lets go of the safety belt.
+// Everything above works with typed handles (kinds.blood), so an address never appears in game code.
+
+@inline(always)
+pub fn get_f64(p: u64) -> f64 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<f64>(p).read() }
+@inline(always)
+pub fn put_f64(p: u64, v: f64) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<f64>(p).write(v) }
+@inline(always)
+pub fn get_u64(p: u64) -> u64 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u64>(p).read() }
+@inline(always)
+pub fn put_u64(p: u64, v: u64) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u64>(p).write(v) }
+@inline(always)
+pub fn get_i64(p: u64) -> i64 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i64>(p).read() }
+@inline(always)
+pub fn put_i64(p: u64, v: i64) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i64>(p).write(v) }
+@inline(always)
+pub fn get_f32(p: u64) -> f32 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<f32>(p).read() }
+@inline(always)
+pub fn put_f32(p: u64, v: f32) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<f32>(p).write(v) }
+@inline(always)
+pub fn get_u32(p: u64) -> u32 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u32>(p).read() }
+@inline(always)
+pub fn put_u32(p: u64, v: u32) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u32>(p).write(v) }
+@inline(always)
+pub fn get_i32(p: u64) -> i32 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i32>(p).read() }
+@inline(always)
+pub fn put_i32(p: u64, v: i32) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i32>(p).write(v) }
+@inline(always)
+pub fn get_u16(p: u64) -> u16 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u16>(p).read() }
+@inline(always)
+pub fn put_u16(p: u64, v: u16) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u16>(p).write(v) }
+@inline(always)
+pub fn get_i16(p: u64) -> i16 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i16>(p).read() }
+@inline(always)
+pub fn put_i16(p: u64, v: i16) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i16>(p).write(v) }
+@inline(always)
+pub fn get_u8(p: u64) -> u8 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u8>(p).read() }
+@inline(always)
+pub fn put_u8(p: u64, v: u8) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u8>(p).write(v) }
+@inline(always)
+pub fn get_i8(p: u64) -> i8 needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i8>(p).read() }
+@inline(always)
+pub fn put_i8(p: u64, v: i8) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<i8>(p).write(v) }
+@inline(always)
+pub fn get_bool(p: u64) -> bool needs { std.Unsafe } { get_u8(p) != 0u8 }
+@inline(always)
+pub fn put_bool(p: u64, v: bool) needs { std.Unsafe } { put_u8(p, if v { 1u8 } else { 0u8 }) }
+
+@overflow(wrap)
+pub fn copy_bytes(to: u64, from: u64, n: u64) needs { std.Unsafe } {
+    if to == from || n == 0u64 { return }
+    let i: u64 = 0u64
+    if to < from || to >= from + n {
+        while i + 8u64 <= n {
+            put_u64(to + i, get_u64(from + i))
+            i = i + 8u64
+        }
+        while i < n {
+            put_u8(to + i, get_u8(from + i))
+            i = i + 1u64
+        }
+        return
+    }
+    i = n
+    while i >= 8u64 {
+        i = i - 8u64
+        put_u64(to + i, get_u64(from + i))
+    }
+    while i > 0u64 {
+        i = i - 1u64
+        put_u8(to + i, get_u8(from + i))
+    }
+}
+@overflow(wrap)
+pub fn fill_bytes(to: u64, v: u8, n: u64) needs { std.Unsafe } {
+    let w: u64 = v.to_u64() * 0x0101010101010101u64
+    let i: u64 = 0u64
+    while i + 8u64 <= n {
+        put_u64(to + i, w)
+        i = i + 8u64
+    }
+    while i < n {
+        put_u8(to + i, v)
+        i = i + 1u64
+    }
+}
+@inline(always)
+pub fn byte_of(v: bool) -> u8 { if v { 1u8 } else { 0u8 } }
+
+// A field of an object: its address and a fixed distance. Written as sums here; before the machine code is made for the web, tools/clang-21 puts the plain
+// "address with distance" of the machine in the place of these bodies, so that nothing is added up while the game runs.
+@inline(always)
+@overflow(wrap)
+pub fn peek_f64(p: Adr, at: u32) -> f64 needs { std.Unsafe } { get_f64(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_f64(p: Adr, at: u32, v: f64) needs { std.Unsafe } { put_f64(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_f32(p: Adr, at: u32) -> f32 needs { std.Unsafe } { get_f32(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_f32(p: Adr, at: u32, v: f32) needs { std.Unsafe } { put_f32(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_i64(p: Adr, at: u32) -> i64 needs { std.Unsafe } { get_i64(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_i64(p: Adr, at: u32, v: i64) needs { std.Unsafe } { put_i64(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_u64(p: Adr, at: u32) -> u64 needs { std.Unsafe } { get_u64(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_u64(p: Adr, at: u32, v: u64) needs { std.Unsafe } { put_u64(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_i32(p: Adr, at: u32) -> i32 needs { std.Unsafe } { get_i32(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_i32(p: Adr, at: u32, v: i32) needs { std.Unsafe } { put_i32(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_u32(p: Adr, at: u32) -> u32 needs { std.Unsafe } { get_u32(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_u32(p: Adr, at: u32, v: u32) needs { std.Unsafe } { put_u32(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_i16(p: Adr, at: u32) -> i16 needs { std.Unsafe } { get_i16(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_i16(p: Adr, at: u32, v: i16) needs { std.Unsafe } { put_i16(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_u16(p: Adr, at: u32) -> u16 needs { std.Unsafe } { get_u16(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_u16(p: Adr, at: u32, v: u16) needs { std.Unsafe } { put_u16(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_i8(p: Adr, at: u32) -> i8 needs { std.Unsafe } { get_i8(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_i8(p: Adr, at: u32, v: i8) needs { std.Unsafe } { put_i8(up(p) + at.to_u64(), v) }
+@inline(always)
+@overflow(wrap)
+pub fn peek_u8(p: Adr, at: u32) -> u8 needs { std.Unsafe } { get_u8(up(p) + at.to_u64()) }
+@inline(always)
+@overflow(wrap)
+pub fn poke_u8(p: Adr, at: u32, v: u8) needs { std.Unsafe } { put_u8(up(p) + at.to_u64(), v) }
+@inline(always)
+pub fn peek_bool(p: Adr, at: u32) -> bool needs { std.Unsafe } { peek_u8(p, at) != 0u8 }
+@inline(always)
+pub fn poke_bool(p: Adr, at: u32, v: bool) needs { std.Unsafe } { poke_u8(p, at, byte_of(v)) }

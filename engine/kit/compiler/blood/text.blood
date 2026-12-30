@@ -1,0 +1,210 @@
+namespace game
+
+// Text: units of 16 bits, as the scripts know it, never changed once made.
+
+@inline(always)
+pub fn text_len(s: Str) -> i32 needs { std.Unsafe } { count_of(s.p) }
+@inline(always)
+@overflow(wrap)
+priv fn unit(p: u64, i: i32) -> u16 needs { std.Unsafe } { get_u16(p + (i.to_u32().to_u64() << 1u64)) }
+@overflow(wrap)
+pub fn unit_at(s: Str, i: i32) -> i32 needs { std.Unsafe } { if i.to_u32() >= text_len(s).to_u32() { -1i32 } else { unit(up(s.p), i).to_i32() } }
+@overflow(wrap)
+pub fn new_text(g: G, n: i32) -> Str needs { std.Unsafe, Host } { Str { p: g.room(n.to_u32().to_u64() * 2u64, K_TEXT, n.to_u32()) } }
+
+@overflow(wrap)
+pub fn same_text(a: Str, b: Str) -> bool needs { std.Unsafe } {
+    if a.p == up(b.p) { return true }
+    if a.p == ADR0 || b.p == ADR0 { return false }
+    // two fixed texts are the same only when they are one
+    let ages: u32 = get_u32(up(a.p) - 8u64) | get_u32(up(b.p) - 8u64)
+    if ages < 65536u32 { return false }
+    let n: i32 = text_len(a)
+    if n != text_len(b) { return false }
+    let i: i32 = 0i32
+    while i < n {
+        if unit(up(a.p), i) != unit(up(b.p), i) { return false }
+        i = i + 1i32
+    }
+    true
+}
+@overflow(wrap)
+pub fn join_text(g: G, a: Str, b: Str) -> Str needs { std.Unsafe, Host } {
+    let n: i32 = text_len(a)
+    let m: i32 = text_len(b)
+    if n == 0i32 { return b }
+    if m == 0i32 { return a }
+    let s: Str = new_text(g, n + m)
+    copy_bytes(up(s.p), up(a.p), n.to_u64() * 2u64)
+    copy_bytes(up(s.p) + n.to_u64() * 2u64, up(b.p), m.to_u64() * 2u64)
+    s
+}
+/// The part from one place to another, places in any order, as in a script.
+@overflow(wrap)
+pub fn part_text(g: G, s: Str, from: i32, to: i32) -> Str needs { std.Unsafe, Host } {
+    let n: i32 = text_len(s)
+    let a: i32 = std.num.min(std.num.max(from, 0i32), n)
+    let b: i32 = std.num.min(std.num.max(to, 0i32), n)
+    if a > b {
+        let c: i32 = a
+        a = b
+        b = c
+    }
+    if a == 0i32 && b == n { return s }
+    units_text(g, up(s.p) + a.to_u64() * 2u64, (b - a).to_u64() * 2u64)
+}
+@overflow(wrap)
+pub fn units_text(g: G, from: u64, bytes: u64) -> Str needs { std.Unsafe, Host } {
+    let s: Str = new_text(g, (bytes >> 1u64).to_i32())
+    copy_bytes(up(s.p), from, bytes)
+    s
+}
+@overflow(wrap)
+pub fn find_text(s: Str, w: Str, from: i32) -> i32 needs { std.Unsafe } {
+    let n: i32 = text_len(s)
+    let m: i32 = text_len(w)
+    let i: i32 = std.num.max(from, 0i32)
+    while i + m <= n {
+        let k: i32 = 0i32
+        while k < m && unit(up(s.p), i + k) == unit(up(w.p), k) { k = k + 1i32 }
+        if k == m { return i }
+        i = i + 1i32
+    }
+    -1i32
+}
+@overflow(wrap)
+pub fn repeat_text(g: G, s: Str, times: i32) -> Str needs { std.Unsafe, Host } {
+    let n: i32 = text_len(s)
+    let r: Str = new_text(g, n * std.num.max(times, 0i32))
+    let i: i32 = 0i32
+    while i < times {
+        copy_bytes(up(r.p) + (i * n).to_u64() * 2u64, up(s.p), n.to_u64() * 2u64)
+        i = i + 1i32
+    }
+    r
+}
+@overflow(wrap)
+pub fn lower_text(g: G, s: Str) -> Str needs { std.Unsafe, Host } {
+    let n: i32 = text_len(s)
+    let r: Str = new_text(g, n)
+    let i: i32 = 0i32
+    while i < n {
+        let c: u16 = unit(up(s.p), i)
+        put_u16(up(r.p) + i.to_u64() * 2u64, if c >= 65u16 && c <= 90u16 { c + 32u16 } else { c })
+        i = i + 1i32
+    }
+    r
+}
+pub fn unit_text(g: G, c: i32) -> Str needs { std.Unsafe, Host } {
+    let s: Str = new_text(g, 1i32)
+    put_u16(up(s.p), c.to_u16())
+    s
+}
+@overflow(wrap)
+pub fn sign_text(g: G, c: i32) -> Str needs { std.Unsafe, Host } {
+    if c < 65536i32 { return unit_text(g, c) }
+    let v: i32 = c - 65536i32
+    let s: Str = new_text(g, 2i32)
+    put_u16(up(s.p), (55296i32 + (v >> 10i32)).to_u16())
+    put_u16(up(s.p) + 2u64, (56320i32 + (v & 1023i32)).to_u16())
+    s
+}
+@overflow(wrap)
+pub fn int_text(g: G, x: i64) -> Str needs { std.Unsafe, Host } {
+    let v: u64 = if x < 0i64 { 0u64 - x.to_u64() } else { x.to_u64() }
+    let n: i32 = if x < 0i64 { 2i32 } else { 1i32 }
+    let q: u64 = v / 10u64
+    while q > 0u64 {
+        n = n + 1i32
+        q = q / 10u64
+    }
+    let s: Str = new_text(g, n)
+    let i: i32 = n - 1i32
+    if x < 0i64 { put_u16(up(s.p), 45u16) }
+    while true {
+        put_u16(up(s.p) + i.to_u64() * 2u64, (48u64 + v % 10u64).to_u16())
+        v = v / 10u64
+        i = i - 1i32
+        if v == 0u64 { break }
+    }
+    s
+}
+@overflow(wrap)
+priv fn bytes_text(g: G, b: [u8]) -> Str needs { std.Unsafe, Host } {
+    let n: u64 = b.len()
+    let s: Str = new_text(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_u16(up(s.p) + i * 2u64, b[i].to_u16())
+        i = i + 1u64
+    }
+    s
+}
+/// Digits with a fixed number of places, the exact value rounded as in C.
+pub fn fixed_text(g: G, x: f64, places: i32) -> Str needs { std.Unsafe, Host } {
+    let t: str = std.text.fmt_f64_fixed_ties_even(x, std.num.max(places, 0i32).to_u64())
+    bytes_text(g, std.bytes.of_str(t))
+}
+/// d.ddde+xx; places below 0: as many digits as it needs to be read back unchanged.
+pub fn science_text(g: G, x: f64, places: i32) -> Str needs { std.Unsafe, Host } {
+    if places < 0i32 { return shortest_science(g, x) }
+    let t: str = std.text.fmt_f64_sci(x, places.to_u64())
+    bytes_text(g, std.bytes.of_str(t))
+}
+@overflow(wrap)
+priv fn shortest_science(g: G, x: f64) -> Str needs { std.Unsafe, Host } {
+    let t: str = ""
+    std.text.push_f64_shortest(mut t, x)
+    let b: Vec<u8> = std.bytes.of_str(t)
+    // read the digits and the place of the point, whatever form they came in
+    let digits: Vec<u8> = []
+    let minus: bool = false
+    let point: i64 = -1i64
+    let power: i64 = 0i64
+    let down: bool = false
+    let after: bool = false
+    for c in b {
+        if c == '-' {
+            if after { down = true } else { minus = true }
+        } else if c == '+' {
+        } else if c == '.' {
+            point = digits.len().to_i64()
+        } else if c == 'e' || c == 'E' {
+            after = true
+        } else if after {
+            power = power * 10i64 + (c - '0').to_i64()
+        } else {
+            digits.push(c)
+        }
+    }
+    if down { power = 0i64 - power }
+    if point < 0i64 { point = digits.len().to_i64() }
+    let first: u64 = 0u64
+    while first + 1u64 < digits.len() && digits[first] == '0' { first = first + 1u64 }
+    let e: i64 = point - 1i64 - first.to_i64() + power
+    let o: Vec<u8> = []
+    if minus { o.push('-') }
+    o.push(digits[first])
+    o.push('.')
+    if first + 1u64 >= digits.len() { o.push('0') }
+    for i in first + 1u64..digits.len() { o.push(digits[i]) }
+    o.push('e')
+    join_text(g, bytes_text(g, o), int_text(g, e))
+}
+pub fn short_text(g: G, x: f64) -> Str needs { std.Unsafe, Host } {
+    let t: str = ""
+    std.text.push_f64_shortest(mut t, x)
+    bytes_text(g, std.bytes.of_str(t))
+}
+@overflow(wrap)
+pub fn parse_number(s: Str) -> f64 needs { std.Unsafe } {
+    let b: Vec<u8> = []
+    let n: i32 = text_len(s)
+    let i: i32 = 0i32
+    while i < n {
+        b.push(unit(up(s.p), i).to_u8())
+        i = i + 1i32
+    }
+    std.num.parse_f64_bytes(b) ?? std.f64.NAN
+}
+pub fn say(_g: G, s: Str) needs { std.Unsafe, Host } { Host.say_(adr(up(s.p)), text_len(s).to_u32()) }

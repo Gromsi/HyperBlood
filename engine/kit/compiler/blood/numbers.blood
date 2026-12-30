@@ -1,0 +1,236 @@
+namespace game
+
+// Numbers. `nil` of the scripts is one fixed value that is no number and survives sums, so it needs no room of its own.
+
+pub const NILBITS_: u64 = 0x7ff8_dead_0000_0000u64
+pub const NIL: f64 = std.f64.from_bits(0x7ff8_dead_0000_0000u64)
+
+@inline(always)
+pub fn is_yes(x: f64) -> bool { x != 0.0 && !x.is_nan() }
+@inline(always)
+pub fn flag(x: bool) -> u32 { if x { 1u32 } else { 0u32 } }
+@inline(always)
+pub fn int_abs(x: i32) -> i32 { if x < 0i32 { 0i32 - x } else { x } }
+@inline(always)
+pub fn js_min(a: f64, b: f64) -> f64 { if b < a { b } else { a } }
+@inline(always)
+pub fn js_max(a: f64, b: f64) -> f64 { if b > a { b } else { a } }
+@inline(always)
+pub fn js_min_f32(a: f32, b: f32) -> f32 { if b < a { b } else { a } }
+@inline(always)
+pub fn js_max_f32(a: f32, b: f32) -> f32 { if b > a { b } else { a } }
+
+/// What is left of a division, exact, with the sign of the first number.
+@overflow(wrap)
+pub fn remainder(x: f64, y: f64) -> f64 {
+    let ux: u64 = x.to_bits()
+    let uy: u64 = y.to_bits()
+    let ex: i64 = ((ux >> 52u64) & 0x7ffu64).to_i64()
+    let ey: i64 = ((uy >> 52u64) & 0x7ffu64).to_i64()
+    let sign: u64 = ux >> 63u64
+    if (uy << 1u64) == 0u64 || y.is_nan() || ex == 0x7ffi64 { return (x * y) / (x * y) }
+    if (ux << 1u64) <= (uy << 1u64) {
+        if (ux << 1u64) == (uy << 1u64) { return 0.0 * x }
+        return x
+    }
+    if ex == 0i64 {
+        let i: u64 = ux << 12u64
+        while (i >> 63u64) == 0u64 {
+            ex = ex - 1i64
+            i = i << 1u64
+        }
+        ux = ux << (1i64 - ex).to_u64()
+    } else {
+        ux = (ux & 0x000f_ffff_ffff_ffffu64) | 0x0010_0000_0000_0000u64
+    }
+    if ey == 0i64 {
+        let i: u64 = uy << 12u64
+        while (i >> 63u64) == 0u64 {
+            ey = ey - 1i64
+            i = i << 1u64
+        }
+        uy = uy << (1i64 - ey).to_u64()
+    } else {
+        uy = (uy & 0x000f_ffff_ffff_ffffu64) | 0x0010_0000_0000_0000u64
+    }
+    while ex > ey {
+        let d: u64 = ux - uy
+        if (d >> 63u64) == 0u64 {
+            if d == 0u64 { return 0.0 * x }
+            ux = d
+        }
+        ux = ux << 1u64
+        ex = ex - 1i64
+    }
+    let d: u64 = ux - uy
+    if (d >> 63u64) == 0u64 {
+        if d == 0u64 { return 0.0 * x }
+        ux = d
+    }
+    while (ux >> 52u64) == 0u64 {
+        ux = ux << 1u64
+        ex = ex - 1i64
+    }
+    if ex > 0i64 {
+        ux = (ux - 0x0010_0000_0000_0000u64) | (ex.to_u64() << 52u64)
+    } else {
+        ux = ux >> (1i64 - ex).to_u64()
+    }
+    std.f64.from_bits(ux | (sign << 63u64))
+}
+
+/// sine and cosine for ordinary angles: one step back to a quarter turn, then the kernels of fdlibm
+const TURN_A: f64 = 1.57079632673412561417e+00
+const TURN_B: f64 = 6.07710050650619224932e-11
+@inline(always)
+fn sin_near(x: f64, y: f64) -> f64 {
+    let z: f64 = x * x
+    let r: f64 = 8.33333333332248946124e-03 + z * (-1.98412698298579493134e-04 + z * (2.75573137070700676789e-06 + z * (-2.50507602534068634195e-08 + z * 1.58969099521155010221e-10)))
+    let v: f64 = z * x
+    x - ((z * (0.5 * y - v * r) - y) - v * -1.66666666666666324348e-01)
+}
+@inline(always)
+fn cos_near(x: f64, y: f64) -> f64 {
+    let z: f64 = x * x
+    let r: f64 = z * (4.16666666666666019037e-02 + z * (-1.38888888888741095749e-03 + z * (2.48015872894767294178e-05 + z * (-2.75573143513906633035e-07 + z * (2.08757232129817482790e-09 + z * -1.13596475577881948265e-11)))))
+    let hz: f64 = 0.5 * z
+    let w: f64 = 1.0 - hz
+    w + (((1.0 - w) - hz) + (z * r - x * y))
+}
+@overflow(wrap)
+pub fn fast_sin(x: f64) -> f64 {
+    let a: f64 = x.abs()
+    if a < 0.7853981633974483 { return sin_near(x, 0.0) }
+    if !(a < 1.0e5) { return x.sin() }
+    let k: f64 = x * 6.36619772367581382433e-01 + 6755399441055744.0
+    let n: i32 = k.to_bits().to_i32()
+    let f: f64 = k - 6755399441055744.0
+    let r: f64 = x - f * TURN_A
+    let w: f64 = f * TURN_B
+    let y0: f64 = r - w
+    let y1: f64 = (r - y0) - w
+    let s: f64 = if (n & 1i32) == 0i32 { sin_near(y0, y1) } else { cos_near(y0, y1) }
+    if (n & 2i32) == 0i32 { s } else { -s }
+}
+@overflow(wrap)
+pub fn fast_cos(x: f64) -> f64 {
+    let a: f64 = x.abs()
+    if a < 0.7853981633974483 { return cos_near(x, 0.0) }
+    if !(a < 1.0e5) { return x.cos() }
+    let k: f64 = x * 6.36619772367581382433e-01 + 6755399441055744.0
+    let n: i32 = k.to_bits().to_i32()
+    let f: f64 = k - 6755399441055744.0
+    let r: f64 = x - f * TURN_A
+    let w: f64 = f * TURN_B
+    let y0: f64 = r - w
+    let y1: f64 = (r - y0) - w
+    let s: f64 = if (n & 1i32) == 0i32 { cos_near(y0, y1) } else { sin_near(y0, y1) }
+    if ((n + 1i32) & 2i32) == 0i32 { s } else { -s }
+}
+
+/// e^x exactly as in Blood 0.0.25 (its own source, MIT; the same bits on 1.2 million inputs): 0.0.27 has another one whose last digit differs in 1.8 % of the inputs, and the physics of the rides would part from the old numbers
+@overflow(wrap)
+pub fn exp_25(x: f64) -> f64 {
+    if !(x > -700.0 && x < 700.0) { return x.exp() }
+    let z: f64 = x * 1.442_695_040_888_963_4 + 6_755_399_441_055_744.0
+    let kf: f64 = z - 6_755_399_441_055_744.0
+    let w: f64 = x - kf * 0.693_147_175_014_019
+    let t: f64 = kf * (5.545_926_273_775_592e-9 + 2.319_046_813_846_299_6e-17)
+    let s: f64 = 1.0 + w
+    let r: f64 = w - t
+    let y: f64 = r * r
+    let y2: f64 = y * y
+    let y3: f64 = y2 * y
+    let a: f64 = 0.5 + r * 0.166_666_666_666_666_69
+    let b: f64 = 0.041_666_666_666_666_664 + r * 0.008_333_333_333_330_063
+    let c: f64 = 0.001_388_888_888_888_655_4 + r * 0.000_198_412_698_630_480_88
+    let d: f64 = 0.000_024_801_587_317_140_55 + r * 0.000_002_755_726_846_858_861
+    let e: f64 = 0.000_000_275_572_829_756_853_6 + r * 0.000_000_025_100_381_408_718_377
+    let lo: f64 = y * (a + y * b)
+    let hi: f64 = y2 * (y * (c + y * d) + y3 * (e + y * 0.000_000_002_091_123_371_180_266))
+    let p: f64 = s + (((1.0 - s) + w) + ((lo + hi) - t))
+    let k: i64 = (z.to_bits() - 0x4338_0000_0000_0000u64).to_i64()
+    return p * std.f64.from_bits((k + 1023i64).to_u64() << 52u64)
+}
+
+@inline(always)
+@overflow(wrap)
+pub fn sum_25(a: f64, b: f64) -> (f64, f64) {
+    let s: f64 = a + b
+    let v: f64 = s - a
+    return (s, (a - (s - v)) + (b - v))
+}
+
+@inline(always)
+@overflow(wrap)
+pub fn two_25(k: i64) -> f64 {
+    return std.f64.from_bits((k + 1023i64).to_u64() << 52u64)
+}
+
+@overflow(wrap)
+pub fn grow_25(x: f64, mag: u64) -> (f64, f64) {
+    let ln_hi: f64 = std.f64.from_bits(0x3fe6_2e42_fee0_0000u64)
+    let ln_lo: f64 = std.f64.from_bits(0x3dea_39ef_3579_3c76u64)
+    let k: i64 = 0i64
+    let r: f64 = x
+    let c: f64 = 0.0
+    if mag > 0x3fd6_2e42_fefa_39efu64 {
+        let h: f64 = x - ln_hi
+        let l: f64 = ln_lo
+        k = 1i64
+        if mag >= 0x3ff0_a2b2_3f3b_ab73u64 {
+            let z: f64 = std.f64.from_bits(0x3ff7_1547_652b_82feu64) * x + 6_755_399_441_055_744.0
+            k = (z.to_bits() - 0x4338_0000_0000_0000u64).to_i64()
+            let n: f64 = z - 6_755_399_441_055_744.0
+            h = x - n * ln_hi
+            l = n * ln_lo
+        }
+        r = h - l
+        c = (h - r) - l
+    }
+    let hfx: f64 = 0.5 * r
+    let hxs: f64 = r * hfx
+    let q1: f64 = std.f64.from_bits(0xbfa1_1111_1111_10f4u64)
+    let q2: f64 = std.f64.from_bits(0x3f5a_01a0_19fe_5585u64)
+    let q3: f64 = std.f64.from_bits(0xbf14_ce19_9eaa_dbb7u64)
+    let q4: f64 = std.f64.from_bits(0x3ed0_cfca_86e6_5239u64)
+    let q5: f64 = std.f64.from_bits(0xbe8a_fdb7_6e09_c32du64)
+    let r1: f64 = 1.0 + hxs * (q1 + hxs * (q2 + hxs * (q3 + hxs * (q4 + hxs * q5))))
+    let t: f64 = 3.0 - r1 * hfx
+    let e0: f64 = hxs * ((r1 - t) / (6.0 - r * t))
+    if k == 0i64 {
+        return sum_25(r, hxs - r * e0)
+    }
+    let e: f64 = (r * (e0 - c) - c) - hxs
+    let scale: f64 = two_25(k)
+    if k >= 1i64 && k < 20i64 {
+        let (a, b): (f64, f64) = sum_25(1.0 - two_25(-k), r)
+        let (p, q): (f64, f64) = sum_25(a, b - e)
+        return (p * scale, q * scale)
+    }
+    let (a, b): (f64, f64) = sum_25(1.0, r)
+    let (p, q): (f64, f64) = sum_25(a, b - e)
+    let (o, w): (f64, f64) = sum_25(p * scale, -1.0)
+    return sum_25(o, w + q * scale)
+}
+
+/// tanh exactly as in Blood 0.0.25 (its own source, MIT; the same bits on 1.2 million inputs)
+@overflow(wrap)
+pub fn tanh_25(x: f64) -> f64 {
+    let mag: u64 = x.to_bits() & 0x7fff_ffff_ffff_ffffu64
+    if mag > 0x7ff0_0000_0000_0000u64 || mag < 0x3e30_0000_0000_0000u64 { return x }
+    if mag >= 0x4034_0000_0000_0000u64 { return std.f64.copysign(1.0, x) }
+    let more: u64 = mag + 0x0010_0000_0000_0000u64
+    let (nh, nl): (f64, f64) = grow_25(std.f64.from_bits(more), more)
+    let (dh, d0): (f64, f64) = sum_25(2.0, nh)
+    let dl: f64 = d0 + nl
+    let q0: f64 = nh / dh
+    let qh: f64 = std.f64.from_bits(q0.to_bits() & 0xffff_ffff_f800_0000u64)
+    let ql: f64 = q0 - qh
+    let a: f64 = std.f64.from_bits(dh.to_bits() & 0xffff_ffff_f800_0000u64)
+    let b: f64 = dh - a
+    let p: f64 = q0 * dh
+    let l: f64 = ((qh * a - p) + qh * b + ql * a) + ql * b
+    let rem: f64 = ((nh - p) - l) + nl - q0 * dl
+    return std.f64.copysign(q0 + rem / dh, x)
+}

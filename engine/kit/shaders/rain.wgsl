@@ -1,0 +1,9 @@
+// Falling rain: threads that hang in a box around the eye, slanted by the shared wind, bright against the light
+//#include common
+@group(1) @binding(0) var depthT: texture_depth_2d;
+struct V { @builtin(position) pos: vec4f, @location(0) q: vec2f, @location(1) c: vec3f, @location(2) a: f32 };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
+  var v: V; let k = array<vec2f, 6>(vec2f(-1.0, 0.0), vec2f(1.0, 0.0), vec2f(-1.0, 1.0), vec2f(-1.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0))[vi]; let h = hash2(i32(ii), 17); let g = hash2(i32(ii) + 5, 91); let a = vec3f(f32(h & 1023u), f32((h >> 10u) & 1023u), f32((h >> 20u) & 1023u)) / 1023.0; let big = f32(g & 255u) / 255.0; let S = vec3f(26.0, 11.0, 26.0); let W_ = windAt(F.eye.xz, 4.0).xyz; let fall = vec3f(W_.x * 0.8, -(6.0 + 2.6 * big), W_.z * 0.8); let t = F.eye.w; let mid = F.eye.xyz + vec3f(F.mid.x - F.eye.x, 0.0, F.mid.z - F.eye.z) * 2.6; let raw = a * S + fall * t; let p0 = mid + (fract((raw - mid) / S + 0.5) - 0.5) * S;
+  let to = normalize(F.eye.xyz - p0); let dist = length(F.eye.xyz - p0); let d = fall / length(fall); let side = normalize(cross(to, d)); let dot_ = dist / (F.misc.w * F.size.y); let w0 = 0.0016 + 0.0014 * big; let w = max(w0, dot_ * 0.55); let p = p0 + side * k.x * w - d * k.y * length(fall) * 0.026; v.q = k; v.pos = F.vp * vec4f(p, 1.0); let ph = 0.30 + 5.0 * pow(saturate(dot(-to, F.sun.xyz) * 0.5 + 0.5), 9.0); v.c = hemi(vec3f(0.0, 0.6, 0.0), 1.0) * 0.75 + F.sunCol.rgb * F.sun.w / PI * ph * max(0.0, sunOne(p0)) * 0.8; v.a = (w0 / w) * saturate((dist - 0.5) * 1.5) * (1.0 - smooth01(9.0, 15.0, dist)); return v;
+}
+@fragment fn fs(v: V) -> @location(0) vec4f { let z = textureLoad(depthT, vec2i(v.pos.xy), 0); if (z > v.pos.z) { discard; } let a = v.a * (1.0 - v.q.x * v.q.x) * sin(3.1416 * v.q.y) * 0.75; return vec4f(v.c * a, a * 0.5); }

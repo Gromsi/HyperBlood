@@ -1,0 +1,33 @@
+#!/bin/sh
+# HyperBlood Blood toolchain wrapper: starts the version that the package.blood of the folder names.
+# Ensures ~/.blood/bin is on PATH and auto-configures BLOOD_WASM_LD & BLOOD_IOS_SDK.
+set -eu
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+export PATH="$HOME/.blood/bin:$PATH"
+
+if ! command -v blood >/dev/null 2>&1; then
+  echo "engine/toolchain/blood: 'blood' not found in PATH or ~/.blood/bin." >&2
+  echo "Run: $HERE/install.sh" >&2
+  exit 1
+fi
+
+if [ -z "${BLOOD_WASM_LD:-}" ] && [ -x "$HERE/wasm-ld" ]; then
+  export BLOOD_WASM_LD="$HERE/wasm-ld"
+fi
+
+if [ -z "${BLOOD_IOS_SDK:-}" ] && command -v xcrun >/dev/null 2>&1; then
+  ios_sdk=$(xcrun --sdk iphoneos --show-sdk-path 2>/dev/null || true)
+  if [ -n "$ios_sdk" ]; then
+    export BLOOD_IOS_SDK="$ios_sdk"
+  fi
+fi
+
+if [ -z "${BLOOD_IOS_SIMULATOR_SDK:-}" ] && command -v xcrun >/dev/null 2>&1; then
+  ios_sim_sdk=$(xcrun --sdk iphonesimulator --show-sdk-path 2>/dev/null || true)
+  if [ -n "$ios_sim_sdk" ]; then
+    export BLOOD_IOS_SIMULATOR_SDK="$ios_sim_sdk"
+  fi
+fi
+
+exec blood "$@"

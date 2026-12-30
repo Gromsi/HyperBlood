@@ -1,0 +1,9 @@
+#!/bin/bash
+# Stands before clang when Blood builds for the web (BLOOD_CC); what it changes stands in filter.pl
+H=$(cd "$(dirname "$0")" && pwd); C=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang; LL=
+for a in "$@"; do case "$a" in *.ll) LL=$a; /usr/bin/perl -i -n "$H/filter.pl" "$a"; [ -n "$KEEP_LL" ] && cp -c "$a" "$KEEP_LL/";; esac; done
+# With filter.pl of 30 December 2026 (cb747128). Change this line whenever filter.pl changes: Blood keeps finished parts for all projects and notices only that this file is another one
+# TEACH=1: the program counts which paths are used. LEARNED=<file.profdata>: what such a run has shown goes into the build
+M=(); case " $* " in *" -c "*) if [ -n "$LL" ]; then [ -n "$TEACH" ] && M=(-fprofile-generate -mllvm -disable-vp=true); [ -n "$LEARNED" ] && M=(-fprofile-use="$LEARNED" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin -mllvm -hot-callsite-threshold=225); fi;; esac
+if [ -n "$LL" ] && [ -n "$CC_LOG" ]; then S=$(date +%s); "$C" ${M[@]+"${M[@]}"} "$@" 2> "$LL.err"; R=$?; echo "$(date +%H:%M:%S) $(( $(date +%s) - S )) s, $(stat -f %z "$LL") bytes, exit $R $(head -c 600 "$LL.err" | tr '\n' ' ')" >> "$CC_LOG"; cat "$LL.err" >&2; exit $R; fi
+exec "$C" ${M[@]+"${M[@]}"} "$@"

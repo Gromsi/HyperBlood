@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stands before the linker (BLOOD_WASM_LD), only to see and to add options. The stack lies first and grows down, so the first kilobytes stay empty: a missing object reads as zeros
+[ -n "$LD_LOG" ] && echo "$@" | cut -c1-3000 > "$LD_LOG"
+[ -n "$TEACH" ] && T=$(dirname "$0")/teach.o && /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang --target=wasm32-unknown-unknown -O2 -c "$(dirname "$0")/teach.c" -o "$T" && LD_MORE="$LD_MORE $T"
+exec "$(cd "$(dirname "$0")" && pwd)/../../toolchain/wasm-ld" "$@" $LD_MORE

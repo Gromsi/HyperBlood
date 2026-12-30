@@ -1,0 +1,54 @@
+#!/bin/sh
+# Wrapper that locates a working wasm-ld on macOS/Linux without requiring manual PATH edits.
+# Priority:
+#   1. HYPERBLOOD_WASM_LD (explicit override)
+#   2. System/Homebrew wasm-ld on PATH or standard Homebrew prefixes
+#   3. Rustup's bundled LLD wasm-ld (with DYLD_LIBRARY_PATH set to its toolchain lib/)
+# Set HYPERBLOOD_WASM_ALLOW_UNDEFINED=1 when linking WASM modules with JS-imported `extern service`s.
+set -eu
+
+extra=""
+if [ "${HYPERBLOOD_WASM_ALLOW_UNDEFINED:-0}" = "1" ]; then
+  extra="--allow-undefined"
+fi
+
+run_ld() {
+  bin="$1"; shift
+  if [ -n "$extra" ]; then
+    exec "$bin" "$@" "$extra"
+  else
+    exec "$bin" "$@"
+  fi
+}
+
+if [ -n "${HYPERBLOOD_WASM_LD:-}" ] && [ -x "$HYPERBLOOD_WASM_LD" ]; then
+  run_ld "$HYPERBLOOD_WASM_LD" "$@"
+fi
+
+for candidate in \
+  /opt/homebrew/opt/lld/bin/wasm-ld \
+  /opt/homebrew/opt/llvm/bin/wasm-ld \
+  /usr/local/opt/lld/bin/wasm-ld \
+  /usr/local/opt/llvm/bin/wasm-ld \
+  /usr/bin/wasm-ld
+do
+  if [ -x "$candidate" ]; then
+    run_ld "$candidate" "$@"
+  fi
+done
+
+# Fall back to rustup's bundled LLVM wasm-ld (already installed alongside rustc).
+for tc in \
+  "$HOME/.rustup/toolchains/stable-aarch64-apple-darwin" \
+  "$HOME/.rustup/toolchains/"*aarch64-apple-darwin* \
+  "$HOME/.rustup/toolchains/"*
+do
+  ld="$tc/lib/rustlib/aarch64-apple-darwin/bin/gcc-ld/wasm-ld"
+  if [ -x "$ld" ] && [ -d "$tc/lib" ]; then
+    export DYLD_LIBRARY_PATH="$tc/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+    run_ld "$ld" "$@"
+  fi
+done
+
+echo "engine/toolchain/wasm-ld: no wasm-ld found (install 'brew install lld' or rustup stable)" >&2
+exit 1

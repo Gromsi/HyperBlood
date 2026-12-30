@@ -1,0 +1,12 @@
+namespace game
+
+// Addresses of 64 bits: iPhone, iPad, Mac and Android.
+pub const REF_BYTES: u64 = 8u64
+@inline(always)
+pub fn up(p: u64) -> u64 { p }
+@inline(always)
+pub fn down(p: u64) -> u64 { p }
+@inline(always)
+pub fn get_ref(at: u64) -> u64 needs { std.Unsafe } { get_u64(at) }
+@inline(always)
+pub fn set_ref(at: u64, v: u64) needs { std.Unsafe } { put_u64(at, v) }

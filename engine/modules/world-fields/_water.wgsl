@@ -1,0 +1,25 @@
+// ---------- water that flows (water.as). Needs `wrapSmp`, `noise2`, `smooth01`, `noiseMap`
+@group(0) @binding(19) var waterMap: texture_2d<f32>;   // height of the surface over Q[1].x, depth, foam, speed
+@group(0) @binding(20) var<uniform> Q: array<vec4f, 3>; // window: middle xz, metres, metres of a box; height it counts from, height of the lake over it, rain in millimetres an hour, time
+fn waterIn(p: vec2f) -> f32 { return 1.0 - smoothstep(0.42, 0.475, max(abs(p.x - Q[0].x), abs(p.y - Q[0].y)) / Q[0].z); }
+/// x: height of the surface, y: depth, z: foam, w: speed. Outside the window only the lake is known: ground is the height of the bed there
+fn waterHere(p: vec2f, ground: f32) -> vec4f {
+  let far = vec4f(Q[1].x + Q[1].y, max(0.0, Q[1].x + Q[1].y - ground), 0.0, 0.0); let k = waterIn(p); if (k <= 0.0) { return far; } let m = textureSampleLevel(waterMap, wrapSmp, p / Q[0].z, 0.0); var h = m.x + Q[1].x; if (m.y > 0.25) { let r = waterRound(p); return mix(far, vec4f(r.x + Q[1].x, r.x + Q[1].x - ground, r.z, r.w), k); }
+  if (m.y < 0.02) { let d = Q[0].w; let c = floor(p / d - 0.5); var s = 0.0; var w = 0.0; for (var i = 0; i < 4; i++) { let o = c + vec2f(f32(i & 1), f32(i >> 1u)); let q = textureSampleLevel(waterMap, wrapSmp, (o + 0.5) * d / Q[0].z, 0.0); let f = max(0.0, 1.0 - length(p / d - 0.5 - o) * 0.7) * step(0.0008, q.y); s += q.x * f; w += f; } if (w > 0.0) { h = s / w + Q[1].x; } } // at the edge only wet boxes say where the surface is: it stays level up to the shore
+  let here = vec4f(h, select(0.0, h - ground, m.y > 0.0002 || (h - ground > 0.0 && m.y > 0.00005)), m.z, m.w); return mix(far, here, k);
+}
+/// four looks that make the boxes round: for open water, where a crest must not show the net
+fn waterRound(p: vec2f) -> vec4f { let n = Q[0].z / Q[0].w; let q = p / Q[0].w - 0.5; let c = floor(q); let f = q - c; let w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0; let w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0; let w3 = f * f * f / 6.0; let w2 = 1.0 - w0 - w1 - w3; let g0 = w0 + w1; let g1 = w2 + w3; let a = (c - 0.5 + w1 / g0) / n; let b = (c + 1.5 + w3 / g1) / n;
+  return (textureSampleLevel(waterMap, wrapSmp, vec2f(a.x, a.y), 0.0) * g0.x + textureSampleLevel(waterMap, wrapSmp, vec2f(b.x, a.y), 0.0) * g1.x) * g0.y + (textureSampleLevel(waterMap, wrapSmp, vec2f(a.x, b.y), 0.0) * g0.x + textureSampleLevel(waterMap, wrapSmp, vec2f(b.x, b.y), 0.0) * g1.x) * g1.y; }
+fn waterSlope(p: vec2f) -> vec2f { let e = Q[0].w * 0.6; return vec2f(waterRound(p + vec2f(e, 0.0)).x - waterRound(p - vec2f(e, 0.0)).x, waterRound(p + vec2f(0.0, e)).x - waterRound(p - vec2f(0.0, e)).x) / (2.0 * e) * waterIn(p); }
+/// rings of falling drops: slope xz, and how white the splash is just now
+fn rings(p: vec2f, t: f32, rain: f32) -> vec3f {
+  var s = vec3f(0.0); for (var layer = 0; layer < 2; layer++) { let size = select(0.23, 0.16, layer == 1); let q = p / size + f32(layer) * 7.3; let c = vec2i(floor(q)); for (var k = 0; k < 9; k++) { let g = c + vec2i(k % 3 - 1, k / 3 - 1); let beat = t * 1.35 + f32(hash2(g.x, g.y + layer * 91) & 1023u) / 1023.0; let n = i32(floor(beat)); let h = hash2(g.x + n * 131, g.y - n * 57 + layer * 13); if (f32(h & 255u) / 255.0 > rain) { continue; } let age = fract(beat); let m = vec2f(g) + vec2f(f32((h >> 8u) & 255u), f32((h >> 16u) & 255u)) / 255.0; let d = (q - m) * size; let r = length(d); let front = age * 0.26; let x = (r - front) / 0.012; let a = exp(-x * x * 0.35) * sin(x * 1.9) * (1.0 - age) * (1.0 - age) * smoothstep(0.0, 0.05, age); s += vec3f(d / max(r, 1e-3) * a * 0.55, exp(-r * r * 9000.0) * step(age, 0.10)); } } return s;
+}
+/// waves the wind makes on open water: xz slope, y height. The same sum as Swell in water.as. deep: they lie down where it is shallow
+fn swell(p: vec2f, t: f32, deep: f32) -> vec3f {
+  var o = vec3f(0.0); let calm = smooth01(0.015, 0.55, deep); if (calm <= 0.0) { return o; } let L = array<f32, 7>(8.3, 5.9, 4.1, 2.9, 1.9, 1.25, 0.8); let H = array<f32, 7>(0.0060, 0.0066, 0.0075, 0.0090, 0.0115, 0.0130, 0.0130); let D = array<f32, 7>(0.10, -0.42, 0.55, -0.16, 0.83, -0.75, 0.31);
+  for (var i = 0; i < 7; i++) { let k = 6.2831853 / L[i]; let a = Q[2].y + D[i]; let d = vec2f(cos(a), sin(a)); let A = Q[2].x * L[i] * H[i]; let f = dot(d, p) * k - sqrt(9.81 * k) * t + f32(i) * 1.7; o += vec3f(d.x * k * A * cos(f), A * sin(f), d.y * k * A * cos(f)); } return o * calm;
+}
+/// fine ripples: slope xz
+fn ripples(p: vec2f, t: f32, wind: vec2f) -> vec2f { let v = length(wind); let k = saturate(v * 0.12); let a = textureSampleLevel(noiseMap, wrapSmp, p * 0.43 - wind * t * 0.045, 0.0).xy; let b = textureSampleLevel(noiseMap, wrapSmp, p.yx * 1.07 + vec2f(-wind.y, wind.x) * t * 0.03 - wind.yx * t * 0.09, 0.0).yx; let c = textureSampleLevel(noiseMap, wrapSmp, p * 2.6 - wind * t * 0.21, 0.0).zx; let d = vec2f(noise2(p.x * 5.3 - t * 1.9, p.y * 6.1 + t * 1.3), noise2(p.y * 5.7 + t * 1.6 + 9.0, p.x * 6.3 - t * 1.5)); let e = vec2f(noise2(p.x * 13.1 + t * 3.1, p.y * 11.7), noise2(p.y * 12.3 - t * 2.7, p.x * 13.7 + 5.0)); return (a - 0.5) * 0.26 * k + (b - 0.5) * 0.30 * k + (c - 0.5) * 0.22 * k + d * 0.115 * k + e * 0.085 * k; }

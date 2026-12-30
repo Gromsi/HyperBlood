@@ -1,0 +1,12 @@
+namespace game
+
+// Addresses of 32 bits: the web.
+pub const REF_BYTES: u64 = 4u64
+@inline(always)
+pub fn up(p: u32) -> u64 { p.to_u64() }
+@inline(always)
+pub fn down(p: u64) -> u32 { p.to_u32() }
+@inline(always)
+pub fn get_ref(at: u64) -> u64 needs { std.Unsafe } { get_u32(at).to_u64() }
+@inline(always)
+pub fn set_ref(at: u64, v: u64) needs { std.Unsafe } { put_u32(at, v.to_u32()) }

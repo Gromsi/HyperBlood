@@ -1,0 +1,661 @@
+namespace game
+
+// The heap of a game, made for steady pictures.
+//
+//   nursery    New objects are cut from a strip of memory, a few steps each. Between two pictures the few that somebody still
+//              holds move to the old part and the strip is used again from its beginning: rubbish costs nothing.
+//   old part   Places of one size on pages of 64 KB, found again through a list. Large things have memory of their own.
+//   rounds     Finding what is no longer used in the old part is spread over many pictures, a slice each, and so is giving back.
+//
+// Collecting happens only between two pictures, when no function runs, so nothing has to look at the stack, and objects may move.
+// What keeps this right is one rule in `put_ref`: an old object that is given something of another age is written down.
+//
+// Before each object stand 8 bytes: kind (16 bits), age (16 bits: YOUNG, or the round that last reached it, 0 for the fixed texts),
+// number of items of a list, or the name an object was given as a key (32 bits).
+
+// words of the engine at the front of the game block
+pub const W_NOW: u64 = 0u64          // next free place of the nursery, and its end
+pub const W_END: u64 = 8u64
+pub const W_ROUND: u64 = 16u64       // round of the old part
+pub const W_TEXTS: u64 = 24u64       // table of the fixed texts
+pub const W_PAGES: u64 = 32u64       // table of pages, W_PAGE_N of them, room for W_PAGE_ROOM
+pub const W_PAGE_N: u64 = 40u64
+pub const W_PAGE_ROOM: u64 = 48u64
+pub const W_BIG: u64 = 56u64         // table of large things
+pub const W_BIG_N: u64 = 64u64
+pub const W_BIG_ROOM: u64 = 72u64
+pub const W_STACK: u64 = 80u64       // old objects a round still has to look into
+pub const W_STACK_N: u64 = 88u64
+pub const W_STACK_ROOM: u64 = 96u64
+pub const W_MOVED: u64 = 104u64      // objects that just moved out of the nursery
+pub const W_MOVED_N: u64 = 112u64
+pub const W_MOVED_ROOM: u64 = 120u64
+pub const W_SWEEP: u64 = 128u64      // next page to clean, or all ones: nothing to clean
+pub const W_MARKING: u64 = 136u64    // 1 while a round is on its way
+pub const W_GROWN: u64 = 144u64      // bytes added to the old part since the last round
+pub const W_LIVE: u64 = 152u64       // bytes in use after the last round
+pub const W_BUDGET: u64 = 160u64
+pub const W_WANT: u64 = 168u64
+pub const W_ROUNDS: u64 = 176u64
+pub const W_BLOCK: u64 = 184u64      // block that pages are cut from, and how much of it is taken
+pub const W_BLOCK_AT: u64 = 192u64
+pub const W_BIG_BYTES: u64 = 200u64
+pub const W_SMALL: u64 = 208u64      // bytes of places in use on pages
+pub const W_MADE: u64 = 216u64       // bytes made in the nursery since the start
+pub const W_NAMES: u64 = 224u64      // names given to objects used as keys
+pub const W_STRIP: u64 = 232u64      // first strip of the nursery
+pub const W_MORE: u64 = 240u64       // further strips of this picture: table and number
+pub const W_MORE_N: u64 = 248u64
+pub const W_MORE_ROOM: u64 = 256u64
+pub const W_KEPT: u64 = 264u64       // bytes that moved out of the nursery since the start
+pub const W_BIG_SWEEP: u64 = 272u64
+pub const W_FREE: u64 = 512u64       // first free place for each size, 64 sizes
+pub const W_CLEAN: u64 = 1536u64     // next page to clean for each size
+
+pub const PAGE: u64 = 65536u64
+pub const PAGE_HEAD: u64 = 1056u64   // size number, round, dirty, one bit for each 8 bytes: who was written down
+pub const STRIP: u64 = 1048576u64
+pub const PLACE_MAX: u64 = 4096u64
+pub const PAGE_SIGN: u64 = 0x5061_6765_0000_0000u64   // what a page carries in checked builds
+pub const YOUNG: u64 = 0xffffu64
+pub const GONE: u64 = 0x7fffu64      // kind of what has moved: the new place stands behind it
+pub const K_TEXT: u32 = 1u32
+pub const K_BYTES: u32 = 2u32
+pub const K_REFS: u32 = 3u32
+pub const K_PLAIN1: u32 = 4u32
+pub const K_PLAIN2: u32 = 5u32
+pub const K_PLAIN4: u32 = 6u32
+pub const K_PLAIN8: u32 = 7u32
+pub const K_FIRST: u32 = 8u32
+
+@derive(Copy, Eq)
+pub struct G { pub p: Adr }
+@derive(Copy, Eq)
+pub struct Ref { pub p: Adr }
+@derive(Copy, Eq)
+pub struct Str { pub p: Adr }
+@derive(Copy, Eq)
+pub struct Buf { pub p: Adr }
+@derive(Copy, Eq)
+pub struct Arr { pub p: Adr }
+@derive(Copy, Eq)
+pub struct Fn { pub p: Adr }
+@inline(always)
+pub fn Ref.of(p: Adr) -> Ref { Ref { p } }
+@inline(always)
+pub fn Str.of(p: Adr) -> Str { Str { p } }
+@inline(always)
+pub fn Buf.of(p: Adr) -> Buf { Buf { p } }
+@inline(always)
+pub fn Arr.of(p: Adr) -> Arr { Arr { p } }
+@inline(always)
+pub fn Fn.of(p: Adr) -> Fn { Fn { p } }
+
+@inline(always)
+@overflow(wrap)
+pub fn id_of(p: Adr) -> u32 needs { std.Unsafe } { get_u16(up(p) - 8u64).to_u32() }
+@inline(always)
+@overflow(wrap)
+priv fn age_of(p: Adr) -> u64 needs { std.Unsafe } { get_u16(up(p) - 6u64).to_u64() }
+@inline(always)
+@overflow(wrap)
+pub fn count_of(p: Adr) -> i32 needs { std.Unsafe } { get_i32(up(p) - 4u64) }
+@inline(always)
+pub fn is_kind(p: Adr, lo: u32, hi: u32) -> bool needs { std.Unsafe } {
+    if p == ADR0 { return false }
+    let k: u32 = id_of(p)
+    k >= lo && k <= hi
+}
+/// A list whose content is asked for by name gets its own number.
+pub fn stamp(p: Adr, from: u32, to: u32) -> Adr needs { std.Unsafe } {
+    if p != ADR0 && id_of(p) == from { put_u16(up(p) - 8u64, to.to_u16()) }
+    p
+}
+/// A number that stays with an object used as a key, wherever it moves.
+@overflow(wrap)
+pub fn name_of(g: G, p: Adr) -> u32 needs { std.Unsafe, Host } {
+    if id_of(p) < K_FIRST { stop_here(g) }
+    let n: u32 = get_u32(up(p) - 4u64)
+    if n != 0u32 { return n }
+    n = word(g, W_NAMES).to_u32() + 1u32
+    set_word(g, W_NAMES, n.to_u64())
+    put_u32(up(p) - 4u64, n)
+    n
+}
+
+/// Every object written into a list goes through here.
+@inline
+pub fn put_ref(me: Adr, at: u64, v: Adr) needs { std.Unsafe } {
+    set_ref(at, up(v))
+    if v != ADR0 { aged(me, v) }
+}
+/// `me` was given `v`: written down when `me` is old and `v` of another age.
+@inline(never)
+@overflow(wrap)
+pub fn aged(me: Adr, v: Adr) needs { std.Unsafe } {
+    let a: u64 = age_of(me)
+    let b: u64 = age_of(v)
+    if a == b || a == YOUNG || b == 0u64 { return }
+    write_down(me)
+}
+@overflow(wrap)
+pub fn write_down(who: Adr) needs { std.Unsafe } {
+    let me: u64 = up(who)
+    if id_of(who) == K_REFS && is_large_list(count_of(who)) {
+        // a large list: its own mark in front of it
+        put_u64(me - 16u64, get_u64(me - 16u64) | 1u64)
+        return
+    }
+    let page: u64 = me & ~65535u64
+    // checked builds: only an object in a page of ours has a page to write to
+    if CHECKED { assert get_u64(page) == get_u64(page + 24u64) - PAGE_SIGN }
+    put_u64(page + 16u64, 1u64)
+    let bit: u64 = (me & 65535u64) >> 3u64
+    let w: u64 = page + 32u64 + ((bit >> 6u64) << 3u64)
+    put_u64(w, get_u64(w) | (1u64 << (bit & 63u64)))
+}
+
+/// Too long for a page: such a list has memory of its own.
+@inline(always)
+@overflow(wrap)
+pub fn is_large_list(n: i32) -> bool { n.to_u32().to_u64() * REF_BYTES + 8u64 > PLACE_MAX }
+
+// Sizes: every 8 bytes up to 256, then in steps of an eighth
+@inline(always)
+@overflow(wrap)
+priv fn size_no(n: u64) -> u64 {
+    if n <= 256u64 { return (n + 7u64) >> 3u64 }
+    if n <= 512u64 { return 32u64 + ((n - 256u64 + 63u64) >> 6u64) }
+    if n <= 1024u64 { return 36u64 + ((n - 512u64 + 127u64) >> 7u64) }
+    if n <= 2048u64 { return 40u64 + ((n - 1024u64 + 255u64) >> 8u64) }
+    44u64 + ((n - 2048u64 + 511u64) >> 9u64)
+}
+@overflow(wrap)
+priv fn size_of_no(k: u64) -> u64 {
+    if k <= 32u64 { return k << 3u64 }
+    if k <= 36u64 { return 256u64 + ((k - 32u64) << 6u64) }
+    if k <= 40u64 { return 512u64 + ((k - 36u64) << 7u64) }
+    if k <= 44u64 { return 1024u64 + ((k - 40u64) << 8u64) }
+    2048u64 + ((k - 44u64) << 9u64)
+}
+
+@inline(always)
+@overflow(wrap)
+priv fn word(g: G, at: u64) -> u64 needs { std.Unsafe } { get_u64(up(g.p) + at) }
+@inline(always)
+@overflow(wrap)
+priv fn set_word(g: G, at: u64, v: u64) needs { std.Unsafe } { put_u64(up(g.p) + at, v) }
+@inline(always)
+@overflow(wrap)
+priv fn add_word(g: G, at: u64, v: u64) needs { std.Unsafe } { put_u64(up(g.p) + at, get_u64(up(g.p) + at) + v) }
+
+/// One object of `size` bytes, all zero.
+@inline
+@overflow(wrap)
+pub fn G.alloc(g: G, size: u32, kind: u32) -> Adr needs { std.Unsafe, Host } {
+    let n: u64 = ((size.to_u64() + 15u64) & ~7u64)
+    let at: u64 = word(g, W_NOW)
+    let end: u64 = at + (if n < 16u64 { 16u64 } else { n })
+    if end > word(g, W_END) { return g.room(size.to_u64(), kind, 0u32) }
+    set_word(g, W_NOW, end)
+    put_u64(at, kind.to_u64() | (YOUNG << 16u64))
+    down(at + 8u64)
+}
+/// An object that tells the host when it goes: it lives in the old part from the beginning, where every place is looked at.
+@overflow(wrap)
+pub fn G.alloc_old(g: G, size: u32, kind: u32) -> Adr needs { std.Unsafe, Host } {
+    let at: u64 = old_place(g, std.num.max(size.to_u64() + 8u64, 16u64))
+    put_u64(at, kind.to_u64() | (word(g, W_ROUND) << 16u64))
+    // a round that is on its way takes it as seen: what is put into it is written down
+    down(at + 8u64)
+}
+
+/// A list or text of `size` bytes with `count` items.
+@overflow(wrap)
+pub fn G.room(g: G, size: u64, kind: u32, count: u32) -> Adr needs { std.Unsafe, Host } {
+    let n: u64 = std.num.max((size + 15u64) & ~7u64, 16u64)
+    // only lists, texts and buffers can have memory of their own; an object is written down on its page, so it always lives on one
+    if n > PLACE_MAX && kind < K_FIRST { return big_room(g, size, kind, count) }
+    let at: u64 = word(g, W_NOW)
+    if at + n > word(g, W_END) {
+        next_strip(g)
+        at = word(g, W_NOW)
+    }
+    set_word(g, W_NOW, at + n)
+    put_u64(at, kind.to_u64() | (YOUNG << 16u64) | (count.to_u64() << 32u64))
+    down(at + 8u64)
+}
+// one picture made more than a strip holds: another one behind it, given back afterwards
+@inline(never)
+@overflow(wrap)
+priv fn next_strip(g: G) needs { std.Unsafe, Host } {
+    let a: u64 = Host.memory(STRIP)
+    if a == 0u64 { stop_here(g) }
+    fill_bytes(a, 0u8, STRIP)
+    let n: u64 = word(g, W_MORE_N)
+    if n == word(g, W_MORE_ROOM) { set_word(g, W_MORE, longer(g, word(g, W_MORE), n, W_MORE_ROOM)) }
+    put_u64(word(g, W_MORE) + (n << 3u64), a)
+    set_word(g, W_MORE_N, n + 1u64)
+    set_word(g, W_NOW, a)
+    set_word(g, W_END, a + STRIP)
+}
+@inline(never)
+@overflow(wrap)
+priv fn big_room(g: G, size: u64, kind: u32, count: u32) -> Adr needs { std.Unsafe, Host } {
+    let n: u64 = (size + 16u64 + 15u64) & ~15u64
+    let at: u64 = Host.memory(n)
+    if at == 0u64 { stop_here(g) }
+    fill_bytes(at, 0u8, n)
+    let k: u64 = word(g, W_BIG_N)
+    if k == word(g, W_BIG_ROOM) { set_word(g, W_BIG, longer(g, word(g, W_BIG), k, W_BIG_ROOM)) }
+    put_u64(word(g, W_BIG) + (k << 3u64), at)
+    set_word(g, W_BIG_N, k + 1u64)
+    add_word(g, W_GROWN, n)
+    add_word(g, W_BIG_BYTES, n)
+    put_u64(at, n)
+    put_u64(at + 8u64, kind.to_u64() | (word(g, W_ROUND) << 16u64) | (count.to_u64() << 32u64))
+    down(at + 16u64)
+}
+// a table of the engine twice as long
+@inline(never)
+@overflow(wrap)
+priv fn longer(g: G, old: u64, n: u64, room_at: u64) -> u64 needs { std.Unsafe, Host } {
+    let room: u64 = if n < 512u64 { 1024u64 } else { n * 2u64 }
+    let a: u64 = Host.memory(room << 3u64)
+    if a == 0u64 { stop_here(g) }
+    copy_bytes(a, old, n << 3u64)
+    if old != 0u64 { Host.give_back(old, word(g, room_at) << 3u64) }
+    set_word(g, room_at, room)
+    a
+}
+
+// ---------- the old part
+@inline
+@overflow(wrap)
+priv fn old_place(g: G, n: u64) -> u64 needs { std.Unsafe, Host } {
+    let k: u64 = size_no(n)
+    let list: u64 = up(g.p) + W_FREE + (k << 3u64)
+    let at: u64 = get_u64(list)
+    if at == 0u64 { at = more_places(g, k) }
+    put_u64(list, get_u64(at + 8u64))
+    put_u64(at + 8u64, 0u64)
+    let full: u64 = size_of_no(k)
+    add_word(g, W_GROWN, full)
+    add_word(g, W_SMALL, full)
+    at
+}
+@inline(never)
+@overflow(wrap)
+priv fn more_places(g: G, k: u64) -> u64 needs { std.Unsafe, Host } {
+    // pages of this size that wait to be cleaned come first
+    if word(g, W_SWEEP) != std.u64.MAX {
+        let i: u64 = word(g, W_CLEAN + (k << 3u64))
+        let pages: u64 = word(g, W_PAGES)
+        let n: u64 = word(g, W_PAGE_N)
+        while i < n {
+            let page: u64 = get_u64(pages + (i << 3u64))
+            i = i + 1u64
+            if get_u64(page) == k {
+                clean_page(g, page)
+                let at: u64 = word(g, W_FREE + (k << 3u64))
+                if at != 0u64 {
+                    set_word(g, W_CLEAN + (k << 3u64), i)
+                    return at
+                }
+            }
+        }
+        set_word(g, W_CLEAN + (k << 3u64), i)
+    }
+    // a new page, cut from a block of 32 that begins on a round address
+    let block: u64 = word(g, W_BLOCK)
+    let used: u64 = word(g, W_BLOCK_AT)
+    if block == 0u64 || used + PAGE > PAGE * 32u64 {
+        let a: u64 = Host.memory(PAGE * 33u64)
+        if a == 0u64 { stop_here(g) }
+        block = (a + PAGE - 1u64) & ~65535u64
+        fill_bytes(block, 0u8, PAGE * 32u64)
+        used = 0u64
+        set_word(g, W_BLOCK, block)
+    }
+    set_word(g, W_BLOCK_AT, used + PAGE)
+    let page: u64 = block + used
+    let n: u64 = word(g, W_PAGE_N)
+    if n == word(g, W_PAGE_ROOM) { set_word(g, W_PAGES, longer(g, word(g, W_PAGES), n, W_PAGE_ROOM)) }
+    put_u64(word(g, W_PAGES) + (n << 3u64), page)
+    set_word(g, W_PAGE_N, n + 1u64)
+    let size: u64 = size_of_no(k)
+    put_u64(page, k)
+    put_u64(page + 8u64, word(g, W_ROUND))
+    if CHECKED { put_u64(page + 24u64, k + PAGE_SIGN) }
+    let first: u64 = page + PAGE_HEAD
+    let count: u64 = (PAGE - PAGE_HEAD) / size
+    let i: u64 = 0u64
+    while i < count {
+        let at: u64 = first + i * size
+        put_u64(at + 8u64, if i + 1u64 < count { at + size } else { 0u64 })
+        i = i + 1u64
+    }
+    first
+}
+// Gives back what the last round did not reach
+@overflow(wrap)
+priv fn clean_page(g: G, page: u64) needs { std.Unsafe, Host } {
+    let round: u64 = word(g, W_ROUND)
+    if get_u64(page + 8u64) == round { return }
+    put_u64(page + 8u64, round)
+    let k: u64 = get_u64(page)
+    let size: u64 = size_of_no(k)
+    let list: u64 = up(g.p) + W_FREE + (k << 3u64)
+    let free: u64 = get_u64(list)
+    let at: u64 = page + PAGE_HEAD
+    let last: u64 = page + PAGE - size
+    let back: u64 = 0u64
+    while at <= last {
+        let h: u64 = get_u64(at)
+        if h == 0u64 {
+            put_u64(at + 8u64, free)
+            free = at
+        } else if ((h >> 16u64) & 0xffffu64) != round {
+            let kind: u32 = (h & 0xffffu64).to_u32()
+            if LAST_WORDS[kind] != 0u8 { Host.release(LAST_WORDS[kind].to_u32(), get_u32(at + 8u64 + LAST_AT[kind].to_u64())) }
+            fill_bytes(at, 0u8, size)
+            put_u64(at + 8u64, free)
+            free = at
+            back = back + size
+        }
+        at = at + size
+    }
+    set_word(g, W_SMALL, word(g, W_SMALL) - back)
+    put_u64(list, free)
+}
+
+// ---------- between two pictures
+@inline(always)
+@overflow(wrap)
+priv fn bytes_of(h: u64) -> u64 needs { std.Unsafe } {
+    let kind: u32 = (h & 0xffffu64).to_u32()
+    let n: u64 = h >> 32u64
+    if kind >= K_FIRST { return KIND_SIZE[kind].to_u64() }
+    match kind {
+        2u32 | 4u32 => n,
+        1u32 | 5u32 => n << 1u64,
+        3u32 => n * REF_BYTES,
+        6u32 => n << 2u64,
+        _ => n << 3u64,
+    }
+}
+@inline(never)
+@overflow(wrap)
+priv fn push(g: G, table: u64, p: u64) needs { std.Unsafe, Host } {
+    // table, number and room of a list stand side by side
+    let n: u64 = word(g, table + 8u64)
+    if n == word(g, table + 16u64) { set_word(g, table, longer(g, word(g, table), n, table + 16u64)) }
+    put_u64(word(g, table) + (n << 3u64), p)
+    set_word(g, table + 8u64, n + 1u64)
+}
+@inline(always)
+priv fn holds_none(kind: u32) -> bool { kind != K_REFS && KIND_FROM[kind] == KIND_FROM[kind + 1u32] }
+
+// One place that holds an object: a young one moves to the old part, an old one is marked while a round is on its way
+@inline
+@overflow(wrap)
+priv fn look(g: G, slot: u64, round: u64, marking: bool) needs { std.Unsafe, Host } {
+    let v: u64 = get_ref(slot)
+    if v == 0u64 { return }
+    let h: u64 = get_u64(v - 8u64)
+    let age: u64 = (h >> 16u64) & 0xffffu64
+    if age == YOUNG { set_ref(slot, move_out(g, v, h, round)) } else if marking && age != round && age != 0u64 { mark(g, v, h, round) }
+}
+@inline(never)
+@overflow(wrap)
+priv fn move_out(g: G, v: u64, h: u64, round: u64) -> u64 needs { std.Unsafe, Host } {
+    if (h & 0xffffu64) == GONE { return get_u64(v) }
+    let n: u64 = bytes_of(h)
+    let at: u64 = old_place(g, std.num.max(n + 8u64, 16u64))
+    put_u64(at, (h & 0xffff_ffff_0000_ffffu64) | (round << 16u64))
+    copy_bytes(at + 8u64, v, n)
+    add_word(g, W_KEPT, n + 8u64)
+    put_u64(v - 8u64, GONE | (YOUNG << 16u64))
+    put_u64(v, at + 8u64)
+    if !holds_none((h & 0xffffu64).to_u32()) { push(g, W_MOVED, at + 8u64) }
+    at + 8u64
+}
+@inline(never)
+@overflow(wrap)
+priv fn mark(g: G, v: u64, h: u64, round: u64) needs { std.Unsafe, Host } {
+    put_u64(v - 8u64, (h & 0xffff_ffff_0000_ffffu64) | (round << 16u64))
+    if !holds_none((h & 0xffffu64).to_u32()) { push(g, W_STACK, v) }
+}
+@overflow(wrap)
+priv fn look_into(g: G, p: u64, round: u64, marking: bool) needs { std.Unsafe, Host } {
+    let h: u64 = get_u64(p - 8u64)
+    let kind: u32 = (h & 0xffffu64).to_u32()
+    if kind == K_REFS {
+        let at: u64 = p
+        let end: u64 = p + (h >> 32u64) * REF_BYTES
+        while at < end {
+            look(g, at, round, marking)
+            at = at + REF_BYTES
+        }
+        return
+    }
+    let a: u32 = KIND_FROM[kind]
+    let b: u32 = KIND_FROM[kind + 1u32]
+    while a < b {
+        look(g, p + KIND_AT[a].to_u64(), round, marking)
+        a = a + 1u32
+    }
+}
+
+// A round begins when the old part has grown by half of what is in use, and by 25 MB at least
+@inline
+@overflow(wrap)
+priv fn begins_at(g: G) -> u64 needs { std.Unsafe } { std.num.max(word(g, W_BUDGET), word(g, W_LIVE) >> 1u64) }
+
+/// Empties the nursery and does a slice of whatever a round has to do.
+@overflow(wrap)
+pub fn G.tidy(g: G, may_begin: bool) needs { std.Unsafe, Host } {
+    let round: u64 = word(g, W_ROUND)
+    let marking: bool = word(g, W_MARKING) != 0u64
+    // 1. who holds young things: the globals, and the old objects that were written down
+    let i: u32 = 0u32
+    while i < ROOTS {
+        look(g, up(g.p) + ROOT_AT[i].to_u64(), round, marking)
+        i = i + 1u32
+    }
+    let pages: u64 = word(g, W_PAGES)
+    let n: u64 = word(g, W_PAGE_N)
+    let k: u64 = 0u64
+    while k < n {
+        let page: u64 = get_u64(pages + (k << 3u64))
+        if get_u64(page + 16u64) != 0u64 {
+            put_u64(page + 16u64, 0u64)
+            let w: u64 = 0u64
+            while w < 128u64 {
+                let bits: u64 = get_u64(page + 32u64 + (w << 3u64))
+                if bits != 0u64 {
+                    put_u64(page + 32u64 + (w << 3u64), 0u64)
+                    while bits != 0u64 {
+                        let b: u64 = bits.trailing_zeros()
+                        bits = bits & (bits - 1u64)
+                        let p: u64 = page + (((w << 6u64) + b) << 3u64)
+                        // an object the round has not reached yet is looked into when its turn comes, for young things it is now
+                        if get_u64(p - 8u64) != 0u64 { look_into(g, p, round, marking && age_of(down(p)) == round) }
+                    }
+                }
+                w = w + 1u64
+            }
+        }
+        k = k + 1u64
+    }
+    k = 0u64
+    while k < word(g, W_BIG_N) {
+        let at: u64 = get_u64(word(g, W_BIG) + (k << 3u64))
+        if (get_u64(at) & 1u64) != 0u64 {
+            put_u64(at, get_u64(at) & ~1u64)
+            look_into(g, at + 16u64, round, marking && age_of(down(at + 16u64)) == round)
+        }
+        k = k + 1u64
+    }
+    // 2. what moved may hold more
+    while word(g, W_MOVED_N) > 0u64 {
+        let m: u64 = word(g, W_MOVED_N) - 1u64
+        set_word(g, W_MOVED_N, m)
+        look_into(g, get_u64(word(g, W_MOVED) + (m << 3u64)), round, marking)
+    }
+    // 3. the strip is empty again
+    let strip: u64 = word(g, W_STRIP)
+    let more: u64 = word(g, W_MORE_N)
+    if more > 0u64 {
+        while more > 0u64 {
+            more = more - 1u64
+            Host.give_back(get_u64(word(g, W_MORE) + (more << 3u64)), STRIP)
+            add_word(g, W_MADE, STRIP)
+        }
+        set_word(g, W_MORE_N, 0u64)
+        fill_bytes(strip, 0u8, STRIP)
+    } else {
+        let used: u64 = word(g, W_NOW) - strip
+        add_word(g, W_MADE, used)
+        fill_bytes(strip, 0u8, used)
+    }
+    set_word(g, W_NOW, strip)
+    set_word(g, W_END, strip + STRIP)
+    // 4. a slice of the round
+    if marking {
+        // Behind is measured from where a round begins. (It was a fixed 75 MB; with more than 150 MB in use every round began behind, and was done in one picture: 50 ms)
+        let late: u64 = begins_at(g)
+        let grown: u64 = word(g, W_GROWN)
+        if mark_some(g, round, if grown > late * 2u64 { std.u64.MAX } else if grown > late { 6000u64 + (grown - late) * 48000u64 / late } else { 6000u64 }) { finish_round(g, round) }
+    } else if word(g, W_SWEEP) != std.u64.MAX {
+        sweep_some(g, 24u64)
+    } else if may_begin && (word(g, W_WANT) != 0u64 || word(g, W_GROWN) > begins_at(g)) {
+        set_word(g, W_WANT, 0u64)
+        set_word(g, W_ROUND, if round >= 65000u64 { 1u64 } else { round + 1u64 })
+        set_word(g, W_MARKING, 1u64)
+    }
+}
+pub fn G.want_collect(g: G) needs { std.Unsafe } { set_word(g, W_WANT, 1u64) }
+pub fn G.budget(_g: G, _n: u32) {}
+
+// True when nothing is left to look into
+@overflow(wrap)
+priv fn mark_some(g: G, round: u64, most: u64) -> bool needs { std.Unsafe, Host } {
+    let left: u64 = most
+    while word(g, W_STACK_N) > 0u64 {
+        if left == 0u64 { return false }
+        let m: u64 = word(g, W_STACK_N) - 1u64
+        set_word(g, W_STACK_N, m)
+        let p: u64 = get_u64(word(g, W_STACK) + (m << 3u64))
+        look_into(g, p, round, true)
+        let work: u64 = 1u64 + (if id_of(down(p)) == K_REFS { count_of(down(p)).to_u64() >> 3u64 } else { 0u64 })
+        left = if left > work { left - work } else { 0u64 }
+    }
+    true
+}
+@overflow(wrap)
+priv fn finish_round(g: G, round: u64) needs { std.Unsafe, Host } {
+    set_word(g, W_MARKING, 0u64)
+    let big: u64 = word(g, W_BIG)
+    let n: u64 = word(g, W_BIG_N)
+    let kept: u64 = 0u64
+    let bytes: u64 = 0u64
+    let j: u64 = 0u64
+    while j < n {
+        let at: u64 = get_u64(big + (j << 3u64))
+        if ((get_u64(at + 8u64) >> 16u64) & 0xffffu64) == round {
+            put_u64(big + (kept << 3u64), at)
+            kept = kept + 1u64
+            bytes = bytes + (get_u64(at) & ~1u64)
+        } else {
+            Host.give_back(at, get_u64(at) & ~1u64)
+        }
+        j = j + 1u64
+    }
+    set_word(g, W_BIG_N, kept)
+    set_word(g, W_BIG_BYTES, bytes)
+    set_word(g, W_GROWN, 0u64)
+    add_word(g, W_ROUNDS, 1u64)
+    // the lists of free places are made anew while cleaning
+    let k: u64 = 0u64
+    while k < 64u64 {
+        set_word(g, W_FREE + (k << 3u64), 0u64)
+        set_word(g, W_CLEAN + (k << 3u64), 0u64)
+        k = k + 1u64
+    }
+    set_word(g, W_SWEEP, 0u64)
+}
+@overflow(wrap)
+priv fn sweep_some(g: G, most: u64) needs { std.Unsafe, Host } {
+    let i: u64 = word(g, W_SWEEP)
+    let n: u64 = word(g, W_PAGE_N)
+    let pages: u64 = word(g, W_PAGES)
+    let left: u64 = most
+    while i < n && left > 0u64 {
+        clean_page(g, get_u64(pages + (i << 3u64)))
+        i = i + 1u64
+        left = left - 1u64
+    }
+    if i >= n {
+        set_word(g, W_SWEEP, std.u64.MAX)
+        set_word(g, W_LIVE, word(g, W_BIG_BYTES) + word(g, W_SMALL))
+    } else {
+        set_word(g, W_SWEEP, i)
+    }
+}
+
+/// A new game: its block of globals, cleared, with the fixed texts in place.
+@overflow(wrap)
+pub fn new_game() -> G needs { std.Unsafe, Host } {
+    let p: u64 = Host.memory(GAME_BYTES.to_u64())
+    fill_bytes(p, 0u8, GAME_BYTES.to_u64())
+    let g: G = G { p: down(p) }
+    set_word(g, W_ROUND, 1u64)
+    set_word(g, W_SWEEP, std.u64.MAX)
+    set_word(g, W_BUDGET, 25165824u64)
+    let strip: u64 = Host.memory(STRIP)
+    fill_bytes(strip, 0u8, STRIP)
+    set_word(g, W_STRIP, strip)
+    set_word(g, W_NOW, strip)
+    set_word(g, W_END, strip + STRIP)
+    let table: u64 = Host.memory(TEXTS.to_u64() * 8u64 + 8u64)
+    set_word(g, W_TEXTS, table)
+    let i: u32 = 0u32
+    while i < TEXTS {
+        let from: u32 = TEXT_FROM[i]
+        let n: u32 = TEXT_FROM[i + 1u32] - from
+        // fixed texts are never looked at by the collector: they live outside its pages
+        let at: u64 = Host.memory(((n.to_u64() * 2u64 + 8u64) + 15u64) & ~15u64)
+        put_u64(at, K_TEXT.to_u64() | (n.to_u64() << 32u64))
+        let j: u32 = 0u32
+        while j < n {
+            put_u16(at + 8u64 + j.to_u64() * 2u64, text_unit(from + j))
+            j = j + 1u32
+        }
+        put_u64(table + i.to_u64() * 8u64, at + 8u64)
+        i = i + 1u32
+    }
+    g
+}
+@inline(always)
+pub fn G.text(g: G, k: u32) -> Str needs { std.Unsafe } { Str { p: down(get_u64(word(g, W_TEXTS) + k.to_u64() * 8u64)) } }
+/// 0 made, 1 in use, 2 rounds, 3 pages, 4 large, 5 kept from the nursery
+pub fn G.heap(g: G, k: u32) -> f64 needs { std.Unsafe } {
+    match k {
+        0u32 => (word(g, W_MADE) + word(g, W_NOW) - word(g, W_STRIP)).to_f64(),
+        1u32 => (word(g, W_BIG_BYTES) + word(g, W_SMALL)).to_f64(),
+        2u32 => word(g, W_ROUNDS).to_f64(),
+        3u32 => (word(g, W_PAGE_N) * PAGE).to_f64(),
+        4u32 => word(g, W_BIG_BYTES).to_f64(),
+        5u32 => word(g, W_KEPT).to_f64(),
+        _ => 0.0,
+    }
+}
+
+// ---------- what must not happen
+pub fn nothing_there(at: u32) needs { Host } { Host.fault(1u32, at.to_u64(), 0u64) }
+pub fn no_function(p: Adr) needs { Host } { Host.fault(2u32, up(p), 0u64) }
+pub fn stop_here(_g: G) needs { Host } { Host.fault(3u32, 0u64, 0u64) }
+pub fn stop_with(_g: G, s: Str) needs { std.Unsafe, Host } { Host.fault(4u32, up(s.p), text_len(s).to_u64()) }
+@inline
+pub fn outside(i: i32, n: i32) needs { Host } { Host.fault(5u32, i.to_u32().to_u64(), n.to_u32().to_u64()) }

@@ -1,0 +1,11 @@
+# Changes
+
+## 0.1.0 (not published)
+
+The first version of HyperBlood as a repository of its own.
+
+- Worlds in the browser with WebGPU: grass, trees, wind, sun beams, a film look, frames that are calculated between drawn ones
+- Fields to build with: wind, marks in soft ground, water, flying pieces (stones, earth, snow, drops, dust), a car's physics
+- `hyperblood` on the command line: doctor, setup, new, build, play, look
+- A starting world to walk through
+- Built with Blood 0.0.28

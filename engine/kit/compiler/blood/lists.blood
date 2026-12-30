@@ -1,0 +1,504 @@
+namespace game
+
+// Lists of a fixed length, one set of functions for each kind of content. CHECKED builds watch every place.
+
+@inline(always)
+pub fn arr_len_f64(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_f64(a: Arr, i: i32) -> f64 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_f64(up(a.p) + (i.to_u32().to_u64() << 3u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_f64(a: Arr, i: i32, v: f64) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_f64(up(a.p) + (i.to_u32().to_u64() << 3u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_f64(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 8u64, K_PLAIN8, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_f64(g: G, v: [f64]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_f64(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_f64(up(a.p) + i * 8u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_f64(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_f64(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 8u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_f64(a: Arr, v: f64) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_f64(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_f32(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_f32(a: Arr, i: i32) -> f32 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_f32(up(a.p) + (i.to_u32().to_u64() << 2u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_f32(a: Arr, i: i32, v: f32) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_f32(up(a.p) + (i.to_u32().to_u64() << 2u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_f32(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 4u64, K_PLAIN4, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_f32(g: G, v: [f32]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_f32(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_f32(up(a.p) + i * 4u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_f32(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_f32(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 4u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_f32(a: Arr, v: f32) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_f32(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_i32(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_i32(a: Arr, i: i32) -> i32 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_i32(up(a.p) + (i.to_u32().to_u64() << 2u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_i32(a: Arr, i: i32, v: i32) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_i32(up(a.p) + (i.to_u32().to_u64() << 2u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_i32(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 4u64, K_PLAIN4, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_i32(g: G, v: [i32]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_i32(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_i32(up(a.p) + i * 4u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_i32(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_i32(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 4u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_i32(a: Arr, v: i32) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_i32(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_u32(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_u32(a: Arr, i: i32) -> u32 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_u32(up(a.p) + (i.to_u32().to_u64() << 2u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_u32(a: Arr, i: i32, v: u32) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_u32(up(a.p) + (i.to_u32().to_u64() << 2u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_u32(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 4u64, K_PLAIN4, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_u32(g: G, v: [u32]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_u32(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_u32(up(a.p) + i * 4u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_u32(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_u32(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 4u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_u32(a: Arr, v: u32) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_u32(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_i64(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_i64(a: Arr, i: i32) -> i64 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_i64(up(a.p) + (i.to_u32().to_u64() << 3u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_i64(a: Arr, i: i32, v: i64) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_i64(up(a.p) + (i.to_u32().to_u64() << 3u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_i64(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 8u64, K_PLAIN8, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_i64(g: G, v: [i64]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_i64(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_i64(up(a.p) + i * 8u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_i64(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_i64(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 8u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_i64(a: Arr, v: i64) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_i64(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_u64(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_u64(a: Arr, i: i32) -> u64 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_u64(up(a.p) + (i.to_u32().to_u64() << 3u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_u64(a: Arr, i: i32, v: u64) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_u64(up(a.p) + (i.to_u32().to_u64() << 3u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_u64(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 8u64, K_PLAIN8, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_u64(g: G, v: [u64]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_u64(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_u64(up(a.p) + i * 8u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_u64(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_u64(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 8u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_u64(a: Arr, v: u64) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_u64(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_u16(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_u16(a: Arr, i: i32) -> u16 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_u16(up(a.p) + (i.to_u32().to_u64() << 1u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_u16(a: Arr, i: i32, v: u16) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_u16(up(a.p) + (i.to_u32().to_u64() << 1u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_u16(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 2u64, K_PLAIN2, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_u16(g: G, v: [u16]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_u16(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_u16(up(a.p) + i * 2u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_u16(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_u16(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 2u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_u16(a: Arr, v: u16) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_u16(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_i16(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_i16(a: Arr, i: i32) -> i16 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_i16(up(a.p) + (i.to_u32().to_u64() << 1u64))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_i16(a: Arr, i: i32, v: i16) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_i16(up(a.p) + (i.to_u32().to_u64() << 1u64), v)
+}
+@overflow(wrap)
+pub fn new_arr_i16(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 2u64, K_PLAIN2, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_i16(g: G, v: [i16]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_i16(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_i16(up(a.p) + i * 2u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_i16(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_i16(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 2u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_i16(a: Arr, v: i16) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_i16(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_u8(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_u8(a: Arr, i: i32) -> u8 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_u8(up(a.p) + (i.to_u32().to_u64()))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_u8(a: Arr, i: i32, v: u8) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_u8(up(a.p) + (i.to_u32().to_u64()), v)
+}
+@overflow(wrap)
+pub fn new_arr_u8(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 1u64, K_PLAIN1, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_u8(g: G, v: [u8]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_u8(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_u8(up(a.p) + i * 1u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_u8(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_u8(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 1u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_u8(a: Arr, v: u8) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_u8(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_i8(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_i8(a: Arr, i: i32) -> i8 needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_i8(up(a.p) + (i.to_u32().to_u64()))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_i8(a: Arr, i: i32, v: i8) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_i8(up(a.p) + (i.to_u32().to_u64()), v)
+}
+@overflow(wrap)
+pub fn new_arr_i8(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 1u64, K_PLAIN1, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_i8(g: G, v: [i8]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_i8(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_i8(up(a.p) + i * 1u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_i8(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_i8(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 1u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_i8(a: Arr, v: i8) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_i8(a, i, v)
+        i = i + 1i32
+    }
+}
+@inline(always)
+pub fn arr_len_bool(a: Arr) -> i32 needs { std.Unsafe } { count_of(a.p) }
+@inline(always)
+@overflow(wrap)
+pub fn item_bool(a: Arr, i: i32) -> bool needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    get_bool(up(a.p) + (i.to_u32().to_u64()))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_bool(a: Arr, i: i32, v: bool) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_bool(up(a.p) + (i.to_u32().to_u64()), v)
+}
+@overflow(wrap)
+pub fn new_arr_bool(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * 1u64, K_PLAIN1, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_bool(g: G, v: [bool]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_bool(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        put_bool(up(a.p) + i * 1u64, v[i])
+        i = i + 1u64
+    }
+    a
+}
+@overflow(wrap)
+pub fn arr_copy_bool(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_bool(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * 1u64)
+    b
+}
+@overflow(wrap)
+pub fn arr_fill_bool(a: Arr, v: bool) needs { std.Unsafe, Host } {
+    let n: i32 = count_of(a.p)
+    let i: i32 = 0i32
+    while i < n {
+        set_item_bool(a, i, v)
+        i = i + 1i32
+    }
+}
+// Lists of objects: the collector looks into them
+@overflow(wrap)
+pub fn new_arr_ref(g: G, n: i32) -> Arr needs { std.Unsafe, Host } { Arr { p: g.room(n.to_u32().to_u64() * REF_BYTES, K_REFS, n.to_u32()) } }
+@overflow(wrap)
+pub fn arr_of_ref(g: G, v: [Adr]) -> Arr needs { std.Unsafe, Host } {
+    let n: u64 = v.len()
+    let a: Arr = new_arr_ref(g, n.to_i32())
+    let i: u64 = 0u64
+    while i < n {
+        set_ref(up(a.p) + i * REF_BYTES, up(v[i]))
+        i = i + 1u64
+    }
+    if is_large_list(n.to_i32()) { write_down(a.p) }
+    a
+}
+@inline(always)
+@overflow(wrap)
+pub fn item_ref(a: Arr, i: i32) -> Adr needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    down(get_ref(up(a.p) + i.to_u32().to_u64() * REF_BYTES))
+}
+@inline(always)
+@overflow(wrap)
+pub fn set_item_ref(a: Arr, i: i32, v: Adr) needs { std.Unsafe, Host } {
+    if CHECKED && i.to_u32() >= count_of(a.p).to_u32() { outside(i, count_of(a.p)) }
+    put_ref(a.p, up(a.p) + i.to_u32().to_u64() * REF_BYTES, v)
+}
+@overflow(wrap)
+pub fn arr_copy_ref(g: G, a: Arr) -> Arr needs { std.Unsafe, Host } {
+    let b: Arr = new_arr_ref(g, count_of(a.p))
+    copy_bytes(up(b.p), up(a.p), count_of(a.p).to_u64() * REF_BYTES)
+    if is_large_list(count_of(a.p)) { write_down(b.p) }
+    b
+}
+@overflow(wrap)
+pub fn new_buf(g: G, n: i32) -> Buf needs { std.Unsafe, Host } { Buf { p: g.room(n.to_u32().to_u64(), K_BYTES, n.to_u32()) } }
+@inline(always)
+pub fn buf_len(b: Buf) -> i32 needs { std.Unsafe } { count_of(b.p) }
