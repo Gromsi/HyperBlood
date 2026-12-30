@@ -17,7 +17,7 @@
 | [Node](https://nodejs.org) 22 or newer | |
 | Xcode from the App Store | opened once. Its compiler builds the web module |
 | A linker for the web | `brew install lld` |
-| About 200 MB | for [Blood](https://github.com/anomalyco/blood), the language underneath. The setup installs it into `~/.blood` |
+| About 250 MB | for [Blood](https://github.com/anomalyco/blood), the language underneath. The setup installs it into `~/.blood` |
 | A browser with WebGPU | a current Chrome or Safari |
 
 ## Install

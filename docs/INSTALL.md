@@ -42,7 +42,7 @@ Chrome is only needed for `./hyperblood look`.
 ./hyperblood play ../my-world
 ```
 
-Open the address it names, usually http://127.0.0.1:18970/. `Ctrl+C` ends it.
+Open the address it names, usually http://127.0.0.1:18970/ (another number when that one is taken). `Ctrl+C` ends it.
 
 ## When something goes wrong
 
@@ -53,7 +53,7 @@ Open the address it names, usually http://127.0.0.1:18970/. `Ctrl+C` ends it.
 | `HYPERBLOOD_WASM_LD` | set it to the full path of a `wasm-ld` of your own when none is found |
 | `REFUSED` and names of functions | a script has a fault. The number behind the file name is the line |
 | the page says it could not open | the browser has no WebGPU. Use a current Chrome or Safari |
-| `Is another program using port 18970?` | `./hyperblood play ../my-world port=18991` |
+| `Port ... is taken by another program` | leave `port=` out, then a free one is found |
 | the picture is slow | make the window smaller or add `?dpr=1` to the address. Close other heavy programs |
 
 ## Taking it away again

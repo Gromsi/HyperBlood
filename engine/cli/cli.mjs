@@ -7,6 +7,7 @@ const say = (...a) => console.log(...a), stop = (text, code = 1) => { console.er
 const project = () => { const p = resolve(names[0] ?? '.'); if (!existsSync(join(p, 'MODULES'))) stop(`${p} is no HyperBlood project (it has no file MODULES). Make one with: hyperblood new my-world`); return { at: p, name: basename(p), env: { ...process.env, HYPERBLOOD_SCENES: dirname(p) } } }
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { encoding: 'utf8' }); return r.status === 0 ? (r.stdout + r.stderr).trim() : null }
 export const chrome = () => [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', join(homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome')].find((f) => f && existsSync(f))
+const isFree = (port) => new Promise((r) => { const s = createServer().once('error', () => r(false)).listen(port, '127.0.0.1', () => s.close(() => r(true))) })
 const freePort = () => new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)) }) }), wait = (ms) => new Promise((r) => setTimeout(r, ms))
 /// quiet: says nothing, gives back only what is missing
 function doctor(quiet) {
@@ -25,7 +26,7 @@ function build(p, kind = '3') { const t = Date.now(), r = spawnSync(join(KIT, 'b
 const built = (p) => ['3', 'dev'].map((k) => [k, join(p.at, '.build', k, 'game.json')]).filter(([, f]) => existsSync(f)).sort((a, b) => statSync(b[1]).mtimeMs - statSync(a[1]).mtimeMs)[0]?.[0]
 const newest = (d) => Math.max(...readdirSync(d, { withFileTypes: true }).filter((f) => f.name !== '.build').map((f) => f.isDirectory() ? newest(join(d, f.name)) : statSync(join(d, f.name)).mtimeMs), 0)
 const ready = (p) => { const k = built(p); if (!k || newest(p.at) > statSync(join(p.at, '.build', k, 'demo.wasm')).mtimeMs) build(p, k ?? '3'); return built(p) }
-const serve = async (p, port, quiet) => { const kid = spawn(process.execPath, [join(KIT, 'serve.mjs'), p.name, String(port), built(p)], { env: { ...p.env, TIED: '1' }, stdio: ['ignore', 'ignore', quiet ? 'ignore' : 'inherit'] }); for (let k = 0; k < 80; k++) { if (await fetch(`http://127.0.0.1:${port}/`).then(() => 1, () => 0)) return kid; await wait(100) } kid.kill(); stop('The page did not start. Is another program using port ' + port + '? Try: port=18991') }
+const serve = async (p, port, quiet) => { const kid = spawn(process.execPath, [join(KIT, 'serve.mjs'), p.name, String(port), built(p)], { env: { ...p.env, TIED: '1' }, stdio: ['ignore', 'ignore', quiet ? 'ignore' : 'inherit'] }); for (let k = 0; k < 80; k++) { if (await fetch(`http://127.0.0.1:${port}/`).then(() => 1, () => 0)) return kid; await wait(100) } kid.kill(); stop('The page did not start.') }
 /// a picture of the scene, taken in a Chrome without window and sound
 async function look() {
   const p = project(), exe = chrome(); if (!exe) stop('`look` needs Google Chrome. Set CHROME=/path/to/it if it lies somewhere else'); ready(p); const port = await freePort(), debug = await freePort(), kid = await serve(p, port, true), dir = mkdtempSync(join(tmpdir(), 'hyperblood-chrome-')) // a profile of its own for each picture
@@ -50,7 +51,7 @@ if (command === 'doctor') process.exit(doctor() ? 0 : 1)
 else if (command === 'setup') { const r = spawnSync(join(ROOT, 'engine/toolchain/install.sh'), { stdio: 'inherit' }); if (r.status) stop('Blood could not be installed.'); doctor() }
 else if (command === 'new') { const n = names[0]; if (!n) stop('A name, please: hyperblood new my-world'); const to = resolve(n); if (!/^[a-z][a-z0-9-]*$/.test(basename(to))) stop('The name: small letters, digits and -, beginning with a letter.'); if (existsSync(to)) stop(to + ' is there already.'); if (to.startsWith(join(ROOT, 'engine'))) stop('Not inside the engine, please.'); cpSync(join(ROOT, 'starter'), to, { recursive: true }); say(`${to} is ready.\nNext: ./hyperblood play ${n}`) }
 else if (command === 'build') build(project(), names[1] === 'dev' ? 'dev' : '3')
-else if (command === 'play') { const p = project(), port = Number(o.port ?? 18970); ready(p); const kid = await serve(p, port); say(`Playing: http://127.0.0.1:${port}/\nArrow keys or WASD, a finger, or a controller. Ctrl+C ends it.`); kid.on('exit', (c) => process.exit(c ?? 0)) }
+else if (command === 'play') { const p = project(); let port = Number(o.port ?? 18970); if (o.port && !await isFree(port)) stop(`Port ${port} is taken by another program. Without port= a free one is found.`); while (!await isFree(port)) port++; ready(p); const kid = await serve(p, port); say(`Playing: http://127.0.0.1:${port}/\nArrow keys or WASD, a finger, or a controller. Ctrl+C ends it.`); kid.on('exit', (c) => process.exit(c ?? 0)) }
 else if (command === 'look') await look()
 else if (command === 'version') say(VERSION)
 else { say(HELP); process.exit(command === 'help' ? 0 : 1) }
