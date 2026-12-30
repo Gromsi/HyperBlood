@@ -1,0 +1,5 @@
+# GitHub takes .as for ActionScript and .pl for Raku. These are our own typed scripts, closest to TypeScript, and one small Perl filter.
+# Blood (.blood) is not in GitHub's list of languages, so the bar on the front page leaves it out.
+*.as linguist-language=TypeScript
+*.pl linguist-language=Perl
+*.blood text

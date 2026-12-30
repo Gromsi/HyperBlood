@@ -8,4 +8,5 @@ The first version of HyperBlood as a repository of its own.
 - Fields to build with: wind, marks in soft ground, water, flying pieces (stones, earth, snow, drops, dust), a car's physics
 - `hyperblood` on the command line: doctor, setup, new, build, play, look
 - A starting world to walk through
+- Clouds of dust and snow keep their folds while the car turns; before, the whole pattern slid through them and seemed to boil
 - Built with Blood 0.0.28

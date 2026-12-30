@@ -9,6 +9,18 @@
 
 > **Status: 0.1, private, not published.** The [licence](LICENSE.md) is a draft and not in force yet.
 
+## Where the Blood is
+
+**You write scripts, HyperBlood turns them into Blood, and Blood turns that into the program the browser runs.**
+
+| | | |
+|---|---|---|
+| 1 | Your world | short typed scripts (`.as`) and drawing programs ([WGSL](https://www.w3.org/TR/WGSL/)) |
+| 2 | HyperBlood's compiler | reads the scripts and writes a [Blood](https://github.com/anomalyco/blood) package, about 15,000 lines for the starting world |
+| 3 | Blood | compiles it into one small WebAssembly module, 0.4 MB |
+
+The floor underneath (memory, numbers, lists, text) is written in Blood by hand: [engine/kit/compiler/blood](engine/kit/compiler/blood). The rest is made anew at every build, so it is not stored here. GitHub does not know Blood yet, so its language bar leaves it out and counts our scripts as TypeScript, the closest language it knows.
+
 ## What you need
 
 | | |
@@ -58,8 +70,6 @@ Everything in `my-world` is yours to change. A good first try: in `src/main.as`,
 | **Light and film** | low sun, soft shadows, beams, a lens, movement blur, colour |
 | **Calculated frames** | draws every second picture and works out the one between, for weaker devices. A setting, off by default |
 | **A car** | the physics: springs, tyres, engine, gears. Bring your own model |
-
-You write worlds in small typed scripts and [WGSL](https://www.w3.org/TR/WGSL/). Everything becomes one small WebAssembly module, 0.4 MB for the starting world.
 
 ## Commands
 
