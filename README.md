@@ -44,7 +44,7 @@ Open the address it names. You stand on a track between a meadow and a wood: wal
 
 <img src="media/first-world.jpg" alt="The starting world: a track, golden grass, an autumn wood">
 
-Everything in `my-world` is yours to change. A good first try: in `src/main.as`, turn `s.sun(15, 62)` into `s.sun(6, 40)`, reload `play`, and it is evening. [docs/WORLDS.md](docs/WORLDS.md) goes on from there.
+Everything in `my-world` is yours to change. A good first try: in `src/main.as`, turn `s.sun(15, 62)` into `s.sun(6, 40)` and save. `play` builds it again; reload the page, and the sun stands low over the hills. [docs/WORLDS.md](docs/WORLDS.md) goes on from there.
 
 ## What is in it
 
@@ -67,7 +67,7 @@ You write worlds in small typed scripts and [WGSL](https://www.w3.org/TR/WGSL/).
 ./hyperblood doctor           is everything there?
 ./hyperblood setup            installs Blood
 ./hyperblood new <folder>     a new world
-./hyperblood play <folder>    builds what changed and serves it
+./hyperblood play <folder>    builds it, serves it, and builds again whenever you save
 ./hyperblood build <folder>   only builds
 ./hyperblood look <folder>    takes a picture without opening a window
 ```
