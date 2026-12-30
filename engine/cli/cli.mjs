@@ -8,7 +8,8 @@ const project = () => { const p = resolve(names[0] ?? '.'); if (!existsSync(join
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { encoding: 'utf8' }); return r.status === 0 ? (r.stdout + r.stderr).trim() : null }
 export const chrome = () => [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', join(homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome')].find((f) => f && existsSync(f))
 const freePort = () => new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)) }) }), wait = (ms) => new Promise((r) => setTimeout(r, ms))
-function doctor() {
+/// quiet: says nothing, gives back only what is missing
+function doctor(quiet) {
   const l = [], add = (name, ok, good, bad, must = true) => l.push([name, ok, ok ? good : bad, must])
   add('Mac', process.platform === 'darwin' && process.arch === 'arm64', 'Apple silicon', `this is ${process.platform} ${process.arch}. HyperBlood was only tried on Macs with Apple silicon`)
   add('Node', Number(process.versions.node.split('.')[0]) >= 22, process.versions.node, process.versions.node + ' is too old: 22 or newer, https://nodejs.org')
@@ -16,10 +17,11 @@ function doctor() {
   const ld = run(join(ROOT, 'engine/toolchain/wasm-ld'), ['--version']); add('wasm-ld', !!ld, ld?.split('\n')[0], 'no linker for the web: brew install lld')
   const b = run(join(homedir(), `.blood/toolchains/v${BLOOD}/blood`), ['--version']); add('Blood ' + BLOOD, !!b, b, 'not installed: ./hyperblood setup')
   add('Chrome', !!chrome(), 'found', 'not found, only `look` needs it (to play, any browser with WebGPU is fine)', false)
+  if (quiet) return l.filter(([, ok, , must]) => must && !ok).map(([n, , t]) => `${n}: ${t}`)
   for (const [n, ok, t, must] of l) say(`${ok ? 'ok     ' : must ? 'MISSING' : 'extra  '} ${n.padEnd(13)} ${t}`); const bad = l.some(([, ok, , must]) => must && !ok); say(bad ? '\nSomething is missing, see above.' : '\nEverything is there. Next: ./hyperblood new my-world'); return !bad
 }
 /// builds a project and says in one line how it went
-function build(p, kind = '3') { const t = Date.now(), r = spawnSync(join(KIT, 'build.sh'), [p.name, kind], { env: p.env, encoding: 'utf8' }); const text = (r.stdout + r.stderr).trim(); if (o.verbose || r.status !== 0) say(text); if (r.status !== 0) stop('\nThe build stopped. The lines above say where: file, line, column.'); say(`built ${p.name} in ${((Date.now() - t) / 1000).toFixed(0)} s`) }
+function build(p, kind = '3') { const t = Date.now(), r = spawnSync(join(KIT, 'build.sh'), [p.name, kind], { env: p.env, encoding: 'utf8' }); const text = (r.stdout + r.stderr).trim(); if (o.verbose || r.status !== 0) say(text); if (r.status !== 0) { const m = doctor(true); stop('\n' + (m.length ? 'The build stopped, something it needs is missing:\n' + m.join('\n') : 'The build stopped. The lines above say where: file, then line.')) } say(`built ${p.name} in ${((Date.now() - t) / 1000).toFixed(0)} s`) }
 const built = (p) => ['3', 'dev'].map((k) => [k, join(p.at, '.build', k, 'game.json')]).filter(([, f]) => existsSync(f)).sort((a, b) => statSync(b[1]).mtimeMs - statSync(a[1]).mtimeMs)[0]?.[0]
 const newest = (d) => Math.max(...readdirSync(d, { withFileTypes: true }).filter((f) => f.name !== '.build').map((f) => f.isDirectory() ? newest(join(d, f.name)) : statSync(join(d, f.name)).mtimeMs), 0)
 const ready = (p) => { const k = built(p); if (!k || newest(p.at) > statSync(join(p.at, '.build', k, 'demo.wasm')).mtimeMs) build(p, k ?? '3'); return built(p) }
