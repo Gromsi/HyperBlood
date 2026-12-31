@@ -1,4 +1,4 @@
-// What AnimaScript's own library gives a script, written for the Blood compiler.
+// What HyBlood itself gives every script, written for the Blood compiler.
 // A list that grows
 export class Array<T> {
 	a: StaticArray<T>; n: i32 = 0;

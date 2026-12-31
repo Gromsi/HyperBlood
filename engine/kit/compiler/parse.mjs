@@ -1,4 +1,4 @@
-// AnimaScript parser for the Blood compiler: text -> tree. Only the part of the language the games use.
+// HyBlood parser: text -> tree.
 // Every node carries `at` (offset in the text) so that a refusal can name file and line.
 
 const PUNCT = ['>>>=', '===', '!==', '>>>', '<<=', '>>=', '...', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>']

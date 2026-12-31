@@ -1,4 +1,4 @@
-// The picture between two drawn ones, for any game (between.wgsl). frames.as says when it is wanted; this makes it. It uses nothing but the plain drawing calls, so the same file works in every game
+// The picture between two drawn ones, for any game (between.wgsl). frames.hyb says when it is wanted; this makes it. It uses nothing but the plain drawing calls, so the same file works in every game
 //   once:                  const b = new Between(shader "between", canvas, "rgba16float", 0)      the format of what it draws into; 0 when the empty sky has depth 0, 1 when it has depth 1
 //   when the size changes: b.size(w, h, picture, depth, moves)      drawn dots; the finished picture without menus; its depth; how each dot moves (now minus before, in parts of the picture), or null
 //   after a drawn picture: b.look(inv, now, was), and without a picture of movement b.thing(...) for everything that moves by itself

@@ -1,6 +1,6 @@
 // How much of a picture is drawn, and which pictures are only worked out from the last one. One object for the whole game: the settings menu writes it, and what is left to the engine it chooses by itself.
 //   dots     which share of the shown dots a side is drawn. The rest comes from the pictures before (film.wgsl, fsCalm), so the screen keeps all its dots
-//   between  every second picture is not drawn at all: the last one is moved on by half a step along the way each dot is moving (between.as). Costs about half a millisecond instead of a whole picture
+//   between  every second picture is not drawn at all: the last one is moved on by half a step along the way each dot is moving (between.hyb). Costs about half a millisecond instead of a whole picture
 // Words, from a menu or a test: "dots=0.67;between=1". dots=0: the engine chooses. between: 0 never, 1 always, 2 when fewer dots are not enough
 export class Frames {
 	want: f64 = 1; mode: i32 = 0; auto: bool = true; dots: f64 = 1; between: bool = false; dt: f64 = 1 / 60; drawn: i32 = 0; worked: i32 = 0; level: i32 = 0;

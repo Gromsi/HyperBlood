@@ -11,15 +11,15 @@
 
 ## Where the Blood is
 
-**You write scripts, HyperBlood turns them into Blood, and Blood turns that into the program the browser runs.**
+**You write HyBlood, HyperBlood turns it into Blood, and Blood turns that into the program the browser runs.**
 
 | | | |
 |---|---|---|
-| 1 | Your world | short typed scripts (`.as`) and drawing programs ([WGSL](https://www.w3.org/TR/WGSL/)) |
+| 1 | Your world | short scripts in [HyBlood](docs/SCRIPTS.md), the script language of HyperBlood (`.hyb`), and drawing programs ([WGSL](https://www.w3.org/TR/WGSL/)) |
 | 2 | HyperBlood's compiler | reads the scripts and writes a [Blood](https://github.com/anomalyco/blood) package, about 15,000 lines for the starting world |
 | 3 | Blood | compiles it into one small WebAssembly module, 0.4 MB |
 
-The floor underneath (memory, numbers, lists, text) is written in Blood by hand: [engine/kit/compiler/blood](engine/kit/compiler/blood). The rest is made anew at every build, so it is not stored here. GitHub does not know Blood yet, so its language bar leaves it out and counts our scripts as TypeScript, the closest language it knows.
+The floor underneath (memory, numbers, lists, text) is written in Blood by hand: [engine/kit/compiler/blood](engine/kit/compiler/blood). The rest is made anew at every build, so it is not stored here. GitHub does not know Blood yet, so its language bar leaves it out. HyBlood is new to it too and counts as TypeScript, the closest language it knows.
 
 ## What you need
 
@@ -56,7 +56,7 @@ Open the address it names. You stand on a track between a meadow and a wood: wal
 
 <img src="media/first-world.jpg" alt="The starting world: a track, golden grass, an autumn wood">
 
-Everything in `my-world` is yours to change. A good first try: in `src/main.as`, turn `s.sun(15, 62)` into `s.sun(6, 40)` and save. `play` builds it again; reload the page, and the sun stands low over the hills. [docs/WORLDS.md](docs/WORLDS.md) goes on from there.
+Everything in `my-world` is yours to change. A good first try: in `src/main.hyb`, turn `s.sun(15, 62)` into `s.sun(6, 40)` and save. `play` builds it again; reload the page, and the sun stands low over the hills. [docs/WORLDS.md](docs/WORLDS.md) goes on from there.
 
 ## What is in it
 

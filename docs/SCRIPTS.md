@@ -1,4 +1,6 @@
-# The script language (.as)
+# HyBlood, the script language (.hyb)
+
+Everything that happens in a world is written in HyBlood. HyperBlood translates it into [Blood](https://github.com/anomalyco/blood) at every build. Tell your editor to colour `.hyb` files as TypeScript: that fits best.
 
 It looks like TypeScript and is not. Every script becomes part of one WebAssembly module. Types are fixed, and what is not in this list is refused with file and line.
 

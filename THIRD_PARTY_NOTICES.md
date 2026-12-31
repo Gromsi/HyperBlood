@@ -5,8 +5,8 @@ These parts keep their own licences. The HyperBlood License does not limit what 
 | Work | Where | Licence | Copyright |
 |---|---|---|---|
 | [Blood](https://github.com/anomalyco/blood), language and standard library | not in this repository. `hyperblood setup` installs it, and what you build contains parts of its library. `engine/kit/compiler/blood/numbers.blood` also holds a few of its functions from version 0.0.25 | MIT | Copyright (c) 2026 Anomaly |
-| [KinetiForge-Vehicle-System](https://github.com/myoozy/KinetiForge-Vehicle-System) | `engine/kit/src/car.as`, the physics of a car, is a port of its solvers | MIT | Copyright (c) 2025 Zhengyi Miao |
-| [Luau](https://github.com/luau-lang/luau) and Lua | `engine/kit/src/core.as` rebuilds the behaviour of its tables, strings and random numbers | MIT | Copyright (c) 2019-2026 Roblox Corporation. Copyright (c) 1994-2019 Lua.org, PUC-Rio |
+| [KinetiForge-Vehicle-System](https://github.com/myoozy/KinetiForge-Vehicle-System) | `engine/kit/src/car.hyb`, the physics of a car, is a port of its solvers | MIT | Copyright (c) 2025 Zhengyi Miao |
+| [Luau](https://github.com/luau-lang/luau) and Lua | `engine/kit/src/core.hyb` rebuilds the behaviour of its tables, strings and random numbers | MIT | Copyright (c) 2019-2026 Roblox Corporation. Copyright (c) 1994-2019 Lua.org, PUC-Rio |
 | [rive-wasm](https://github.com/rive-app/rive-wasm) | `engine/kit/host/host/pads.js` tells controllers to a scene the way this player does | MIT | Copyright (c) 2020-2021 Rive |
 
 Blood has notices of its own for works inside it: `~/.blood/toolchains/v0.0.28/THIRD-PARTY-NOTICES.md` after the installation. [To be checked before the first release: which of them have to go along with a finished project.]

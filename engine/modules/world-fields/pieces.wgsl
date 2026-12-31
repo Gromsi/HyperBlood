@@ -1,4 +1,4 @@
-// How the flying pieces look (pieces.as). Stones, earth and snow are cut out of space by nine planes, other ones for each piece, and tumble; so no two are alike and there is no picture of a stone anywhere
+// How the flying pieces look (pieces.hyb). Stones, earth and snow are cut out of space by nine planes, other ones for each piece, and tumble; so no two are alike and there is no picture of a stone anywhere
 //#include common
 @group(1) @binding(0) var depthT: texture_depth_2d;
 struct Air { a: vec4f, b: vec4f, c: vec4f, n: vec4f, s: vec4f, m: vec4f }; // the sheet with the balls of a snow cloud: right, up, a place on it, the way to the sun on it
@@ -48,7 +48,7 @@ struct P { @builtin(position) pos: vec4f, @location(0) q: vec2f, @location(1) @i
 @fragment fn fsPuff(v: P) -> @location(0) vec4f { return puff(v, v.pos.xy); }
 @fragment fn fsPuffHalf(v: P) -> @location(0) vec4f { return puff(v, floor(v.pos.xy) * 3.0 + 2.0); } // into a picture with half as many dots a side (veil.wgsl lays it over)
 /// the balls a cloud of snow is made of: one pattern in the air for all puffs, so where many lie over each other their lumps add up instead of blurring each other away. x: how high the ball stands here, 0 in the creases, y: how much it turns towards the sun, -1 to 1
-/// the pattern lies on a sheet across the look (pieces.as, face), it drifts with the wind and boils up
+/// the pattern lies on a sheet across the look (pieces.hyb, face), it drifts with the wind and boils up
 fn ballsOn(uv: vec2f, sun: vec2f) -> vec2f {
   let bent = uv + (textureSampleLevel(noiseMap, wrapSmp, uv * 0.09, 0.0).x - 0.5) * vec2f(0.80, -0.55); let a = 1.0 - textureSampleLevel(noiseMap, wrapSmp, bent * 0.105, 0.0).z; let b = 1.0 - textureSampleLevel(noiseMap, wrapSmp, bent * 0.31 + 0.37, 0.0).z; let c = 1.0 - textureSampleLevel(noiseMap, wrapSmp, bent * 0.86 + 0.71, 0.0).z;
   let e = bent + sun * 0.24; let a1 = 1.0 - textureSampleLevel(noiseMap, wrapSmp, e * 0.105, 0.0).z; let b1 = 1.0 - textureSampleLevel(noiseMap, wrapSmp, (bent + sun * 0.09) * 0.31 + 0.37, 0.0).z; let g = 1.0 - textureSampleLevel(noiseMap, wrapSmp, bent * 2.10 + 0.13, 0.0).z; let c1 = 1.0 - textureSampleLevel(noiseMap, wrapSmp, (bent + sun * 0.034) * 0.86 + 0.71, 0.0).z; return vec2f(a * 0.42 + b * 0.30 + c * 0.18 + g * 0.10, (a - a1) * 1.45 + (b - b1) * 1.1 + (c - c1) * 0.9);

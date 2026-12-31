@@ -29,4 +29,4 @@ Anything that stands in the world gives back `Out`: colour and movement. `moved(
 
 1. `shaders/<name>.wgsl`, first line `//#include common`.
 2. `<name>` into `PROGRAMS`.
-3. In a script a pipeline: `new Pipe(program("<name>"), "vs", "fs").group(...)...make()`. `engine/kit/src/solid.as` is the shortest example that draws things into the world and into the shadows.
+3. In a script a pipeline: `new Pipe(program("<name>"), "vs", "fs").group(...)...make()`. `engine/kit/src/solid.hyb` is the shortest example that draws things into the world and into the shadows.

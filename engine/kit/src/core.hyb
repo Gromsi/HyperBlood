@@ -1,4 +1,4 @@
-// core.as : what Luau gives every script (tables, strings, numbers, its libraries), for AnimaScript, with the same results.
+// core.hyb : what Luau gives every script (tables, strings, numbers, its libraries), for HyBlood, with the same results.
 // Names and meanings: ../DESIGN.md. Proof and known differences: README.md. Tables follow Luau's own (ltable.cpp): the same sizes, the same
 // free places, the same moves, so #t of a table with holes and the order of "for k, v in t" come out the same as in Luau.
 import { clock, time } from "rive/os";
@@ -233,7 +233,7 @@ export class Tab<T> extends Thing {
     @unchecked setRare(i: f64, v: T): void {
         let k = near(i) - 1; if (<f64>(k + 1) == i && <u32>k < <u32>this.cap) { this.setIn(k, v); return; }
         let d = this.nodes; if (d != null) { let s = d.slotOf(i, numHash(i)); if (s >= 0) { d.putAt(s, v); this.hasFar = d.size > 0; return; } }
-        if (i != i) { if (isNil(i) && isNilT<T>(v)) return; throw new Error("table index is NaN"); } // t[nil] = nil: an empty place of a loop, see hasNo in loops.as
+        if (i != i) { if (isNil(i) && isNilT<T>(v)) return; throw new Error("table index is NaN"); } // t[nil] = nil: an empty place of a loop, see hasNo in loops.hyb
         this.newKey(i, v);
     }
     pushRare(v: T): void { this.setRare(<f64>(this.size() + 1), v); }
@@ -730,7 +730,7 @@ export function string_gsubFn(s: string, p: string, f: (m: Found) => string?, mo
 export function os_clock(): f64 { return clock(); }
 export function os_time(): f64 { return time(); }
 
-// loops.as : small pieces the translator uses that are not one of Luau's own functions
+// loops.hyb : small pieces the translator uses that are not one of Luau's own functions
 /// Asked once before a loop over all of a table. Only tables of yes and no, which cannot tell nil from false, need it: how long the list is now, then all keys outside it. For the others null.
 @inline export function farKeys<T>(t: Tab<T>): StaticArray<f64>? { if (isBoolean<T>()) return t.hasFar ? startKeys<T>(t) : null; return null; }
 @unchecked function startKeys<T>(t: Tab<T>): StaticArray<f64> { let f = t.far(), r = new StaticArray<f64>(f.length + 1); r[0] = <f64>t.n; for (let i = 0; i < f.length; i++) r[i + 1] = f[i]; return r; }

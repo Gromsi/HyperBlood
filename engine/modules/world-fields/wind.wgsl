@@ -1,4 +1,4 @@
-// The steps that move the air, one after the other (see wind.as). Every step draws one triangle over a small picture
+// The steps that move the air, one after the other (see wind.hyb). Every step draws one triangle over a small picture
 //#include common
 @group(1) @binding(0) var inA: texture_2d_array<f32>;   // the air
 @group(1) @binding(1) var inB: texture_2d_array<f32>;   // pressure, or how much flows out: two layers of four values, one for each height

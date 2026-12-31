@@ -1,4 +1,4 @@
-// car.as : a complete car on four independent struts: springs and dampers with their own unsprung wheels, anti-roll bars, brush-curve tyres,
+// car.hyb : a complete car on four independent struts: springs and dampers with their own unsprung wheels, anti-roll bars, brush-curve tyres,
 // engine, clutch, gearbox and differentials on one rigid body; and what happens when it hits something.
 //
 // A port of the solvers in

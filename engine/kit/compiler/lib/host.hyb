@@ -465,7 +465,7 @@ export class Text {
 }
 export function Text_new(): Text { return new Text(); }
 
-// ---------- sound: a simple player; a game with its own sound engine brings its own names (Sound.as)
+// ---------- sound: a simple player; a game with its own sound engine brings its own names (Sound.hyb)
 export function Audio_length(name: string): f64 { return h_audio_length(h_audio(at(name), <u32>name.length)); }
 export function Audio_rate(): f64 { return h_audio_clock(1); }
 // ---------- words shared with the page

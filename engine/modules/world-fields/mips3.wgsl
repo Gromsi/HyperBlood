@@ -1,4 +1,4 @@
-// the next smaller copy of three pictures at once: one pass instead of three (relief.as)
+// the next smaller copy of three pictures at once: one pass instead of three (relief.hyb)
 @group(0) @binding(0) var a: texture_2d<f32>;
 @group(0) @binding(1) var b: texture_2d<f32>;
 @group(0) @binding(2) var c: texture_2d<f32>;

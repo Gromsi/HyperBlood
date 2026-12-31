@@ -4,10 +4,10 @@ A world is a folder of your own. `./hyperblood new my-world` makes one that you 
 
 | File | What it is |
 |---|---|
-| `src/main.as` | the class `Game`: light, what happens, where the eye is, keys. **Begin here** |
-| `src/world.as` | the land: heights, where the track runs, where grass and wood stand |
-| `src/trees.as` | where trees stand |
-| `src/rig.as` | an empty place for a thing of your own: a car, an animal, a house |
+| `src/main.hyb` | the class `Game`: light, what happens, where the eye is, keys. **Begin here** |
+| `src/world.hyb` | the land: heights, where the track runs, where grass and wood stand |
+| `src/trees.hyb` | where trees stand |
+| `src/rig.hyb` | an empty place for a thing of your own: a car, an animal, a house |
 | `shaders/ground.wgsl`, `shaders/_land.wgsl` | how the ground looks, and its fine shape |
 | `MODULES` | the scripts, in the order they are read. A script may only use what stands before it |
 | `PROGRAMS` | the drawing programs, without `.wgsl` |
@@ -42,7 +42,7 @@ Try values without a build where the script asks for them with `told`: `./hyperb
 
 ## The land
 
-It is 1024 x 1024 metres around 0,0. The stage asks `Land` in `world.as`, so keep every method:
+It is 1024 x 1024 metres around 0,0. The stage asks `Land` in `world.hyb`, so keep every method:
 
 | Method | Answer |
 |---|---|
@@ -52,7 +52,7 @@ It is 1024 x 1024 metres around 0,0. The stage asks `Land` in `world.as`, so kee
 | `about(x, z, to)` | metres from the track, height of the grass, open sky from 0 to 1, how dry the grass is |
 | `openAt(x, z)` | open sky, 0 deep in the wood |
 
-Heights: `rowOf`. The track: `trackX`, `trackTurn` (its slope; keep the two together), `trackY`. Trees: `wood.add(land, x, z, size, turn, tint, kind)` in `trees.as`.
+Heights: `rowOf`. The track: `trackX`, `trackTurn` (its slope; keep the two together), `trackY`. Trees: `wood.add(land, x, z, size, turn, tint, kind)` in `trees.hyb`.
 
 ## The order of a picture
 

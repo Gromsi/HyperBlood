@@ -1,4 +1,4 @@
-// Clouds are drawn with half as many dots a side (pieces.as, before) and laid over the picture here. Each dot takes the four nearest ones, but only those that lay in front of the same thing: no halo around the car
+// Clouds are drawn with half as many dots a side (pieces.hyb, before) and laid over the picture here. Each dot takes the four nearest ones, but only those that lay in front of the same thing: no halo around the car
 //#include common
 @group(1) @binding(0) var depthT: texture_depth_2d;
 @group(1) @binding(1) var veilT: texture_2d<f32>;

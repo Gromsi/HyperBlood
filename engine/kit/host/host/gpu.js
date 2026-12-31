@@ -1,5 +1,5 @@
 // The graphics card for a Blood game, over WebGPU. Blood writes a whole pass down in its own memory and hands it over in one call;
-// here it is read once and passed on. The lists of words stand in the same order as in compiler/lib/host.as.
+// here it is read once and passed on. The lists of words stand in the same order as in compiler/lib/host.hyb.
 const FORMATS = ['rgba8unorm', 'bgra8unorm', 'depth32float', 'depth16unorm', 'rgba16float', 'rgba32float', 'r8unorm', 'rg8unorm', 'astc-4x4-unorm', 'astc-6x6-unorm', 'astc-8x8-unorm', 'rgb10a2unorm', 'rg11b10ufloat', 'r16float', 'rg16float', 'r32float', 'rg32float', 'depth24plus-stencil8', 'depth32float-stencil8', 'bc1-rgba-unorm', 'bc3-rgba-unorm', 'bc7-rgba-unorm', 'etc2-rgb8unorm', 'etc2-rgba8unorm']
 const COMPARES = ['never', 'less', 'equal', 'less-equal', 'greater', 'not-equal', 'greater-equal', 'always']
 const VERTICES = ['float32', 'float32x2', 'float32x3', 'float32x4', 'uint8x4', 'sint8x4', 'unorm8x4', 'snorm8x4', 'uint16x2', 'sint16x2', 'unorm16x2', 'snorm16x2', 'uint16x4', 'sint16x4', 'unorm16x4', 'snorm16x4', 'float16x2', 'float16x4', 'uint32', 'uint32x2', 'uint32x3', 'uint32x4', 'sint32', 'sint32x2', 'sint32x3', 'sint32x4', 'unorm10-10-10-2', 'uint8x2', 'unorm8x2', 'snorm8x2', 'sint8x2']
@@ -311,7 +311,7 @@ export function cardHost({ card, memory, things, keep, workers = 6, largest = In
       }
       pass.end(); target = null
     },
-    segment() {}, counter() {}, mark() {}, // names and numbers of a game's own (modules/profiler/segment.as). Only the profiler listens
+    segment() {}, counter() {}, mark() {}, // names and numbers of a game's own (modules/profiler/segment.hyb). Only the profiler listens
     canvas_new(width, height) { return keep(lastCanvas = { screen: true, width, height, fresh: true, where: '', painted: -1 }) },
     canvas_view(h) { const c = things[h]; return (c.view ??= keep({ surface: c, shared: true })) },
     canvas_image(h) { return h },

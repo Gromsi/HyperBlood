@@ -1,4 +1,4 @@
-// between.wgsl : a picture nobody drew. The last finished one is moved on by half a step, along the way each dot is moving (between.as). Needs nothing from the game but what is bound here
+// between.wgsl : a picture nobody drew. The last finished one is moved on by half a step, along the way each dot is moving (between.hyb). Needs nothing from the game but what is bound here
 struct Way { inv: mat4x4f, now: mat4x4f, was: mat4x4f, size: vec4f /* drawn dots, one over them */, opt: vec4f /* depth of the empty sky, number of rugs, part of a step, - */, rug: array<mat4x4f, 8> /* two for each: from the world onto it, from it to where it was */, rim: array<vec4f, 4> /* how wide its soft edge is, one over parts of its half sides */ };
 struct Things { box: array<mat4x4f, 384> /* three for each: from its box into the world, back, and from its box to where it was */ };
 @group(0) @binding(0) var<uniform> W: Way;

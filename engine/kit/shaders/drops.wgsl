@@ -1,4 +1,4 @@
-// Drops, shreds of water, lumps of earth: see drops.as
+// Drops, shreds of water, lumps of earth: see drops.hyb
 //#include common
 @group(1) @binding(0) var depthT: texture_depth_2d;
 struct I { @location(0) at: vec4f, @location(1) way: vec4f }; // place + size; way it flies, kind * 4 + chance

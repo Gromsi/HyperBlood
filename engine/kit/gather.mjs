@@ -13,5 +13,5 @@ export function whole(demo, file, lines = []) {
 export function programs(demo) { const words = join(DEMOS, demo, 'PROGRAMS'); if (existsSync(words)) return readFileSync(words, 'utf8').split(/\s+/).filter(Boolean); return readdirSync(join(DEMOS, demo, 'shaders')).filter((f) => f.endsWith('.wgsl') && !f.startsWith('_')).map((f) => f.slice(0, -5)) }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const demo = process.argv[2], src = join(outOf(demo), 'src'); mkdirSync(src, { recursive: true }); const mods = readFileSync(join(DEMOS, demo, 'MODULES'), 'utf8').split(/\s+/).filter(Boolean)
-  copyFileSync(find(demo, 'src', 'core.as'), join(src, 'core.as')); for (const m of mods) copyFileSync(find(demo, 'src', m + '.as'), join(src, m + '.as')); writeFileSync(join(src, 'MODULES'), mods.join('\n') + '\n')
+  copyFileSync(find(demo, 'src', 'core.hyb'), join(src, 'core.hyb')); for (const m of mods) copyFileSync(find(demo, 'src', m + '.hyb'), join(src, m + '.hyb')); writeFileSync(join(src, 'MODULES'), mods.join('\n') + '\n')
 }

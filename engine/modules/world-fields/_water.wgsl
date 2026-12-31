@@ -1,4 +1,4 @@
-// ---------- water that flows (water.as). Needs `wrapSmp`, `noise2`, `smooth01`, `noiseMap`
+// ---------- water that flows (water.hyb). Needs `wrapSmp`, `noise2`, `smooth01`, `noiseMap`
 @group(0) @binding(19) var waterMap: texture_2d<f32>;   // height of the surface over Q[1].x, depth, foam, speed
 @group(0) @binding(20) var<uniform> Q: array<vec4f, 3>; // window: middle xz, metres, metres of a box; height it counts from, height of the lake over it, rain in millimetres an hour, time
 fn waterIn(p: vec2f) -> f32 { return 1.0 - smoothstep(0.42, 0.475, max(abs(p.x - Q[0].x), abs(p.y - Q[0].y)) / Q[0].z); }
@@ -16,7 +16,7 @@ fn waterSlope(p: vec2f) -> vec2f { let e = Q[0].w * 0.6; return vec2f(waterRound
 fn rings(p: vec2f, t: f32, rain: f32) -> vec3f {
   var s = vec3f(0.0); for (var layer = 0; layer < 2; layer++) { let size = select(0.23, 0.16, layer == 1); let q = p / size + f32(layer) * 7.3; let c = vec2i(floor(q)); for (var k = 0; k < 9; k++) { let g = c + vec2i(k % 3 - 1, k / 3 - 1); let beat = t * 1.35 + f32(hash2(g.x, g.y + layer * 91) & 1023u) / 1023.0; let n = i32(floor(beat)); let h = hash2(g.x + n * 131, g.y - n * 57 + layer * 13); if (f32(h & 255u) / 255.0 > rain) { continue; } let age = fract(beat); let m = vec2f(g) + vec2f(f32((h >> 8u) & 255u), f32((h >> 16u) & 255u)) / 255.0; let d = (q - m) * size; let r = length(d); let front = age * 0.26; let x = (r - front) / 0.012; let a = exp(-x * x * 0.35) * sin(x * 1.9) * (1.0 - age) * (1.0 - age) * smoothstep(0.0, 0.05, age); s += vec3f(d / max(r, 1e-3) * a * 0.55, exp(-r * r * 9000.0) * step(age, 0.10)); } } return s;
 }
-/// waves the wind makes on open water: xz slope, y height. The same sum as Swell in water.as. deep: they lie down where it is shallow
+/// waves the wind makes on open water: xz slope, y height. The same sum as Swell in water.hyb. deep: they lie down where it is shallow
 fn swell(p: vec2f, t: f32, deep: f32) -> vec3f {
   var o = vec3f(0.0); let calm = smooth01(0.015, 0.55, deep); if (calm <= 0.0) { return o; } let L = array<f32, 7>(8.3, 5.9, 4.1, 2.9, 1.9, 1.25, 0.8); let H = array<f32, 7>(0.0060, 0.0066, 0.0075, 0.0090, 0.0115, 0.0130, 0.0130); let D = array<f32, 7>(0.10, -0.42, 0.55, -0.16, 0.83, -0.75, 0.31);
   for (var i = 0; i < 7; i++) { let k = 6.2831853 / L[i]; let a = Q[2].y + D[i]; let d = vec2f(cos(a), sin(a)); let A = Q[2].x * L[i] * H[i]; let f = dot(d, p) * k - sqrt(9.81 * k) * t + f32(i) * 1.7; o += vec3f(d.x * k * A * cos(f), A * sin(f), d.y * k * A * cos(f)); } return o * calm;

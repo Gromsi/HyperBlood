@@ -35,7 +35,7 @@ fn noise2(x: f32, y: f32) -> f32 {
 fn keen() -> f32 { return exp2(F.carDir[2].w); } // fewer dots are drawn than shown: slopes for reading pictures are made smaller by this
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p + 5.588238 * (F.jit.z % 64.0), vec2f(0.06711056, 0.00583715)))); }
 fn smooth01(a: f32, b: f32, x: f32) -> f32 { let t = saturate((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
-// ---------- the ground: a field of heights a metre apart, and on it the fine shape each demo writes down in _land.wgsl (the same formula as Land.groundAt in its world.as)
+// ---------- the ground: a field of heights a metre apart, and on it the fine shape each demo writes down in _land.wgsl (the same formula as Land.groundAt in its world.hyb)
 fn cellHeight(p: vec2f) -> f32 {
   let q = clamp(p + HALF, vec2f(0.0), vec2f(2.0 * HALF - 1.01)); let i = vec2i(floor(q)); let f = q - floor(q);
   let a = textureLoad(heights, i, 0).r; let b = textureLoad(heights, i + vec2i(1, 0), 0).r; let c = textureLoad(heights, i + vec2i(0, 1), 0).r; let d = textureLoad(heights, i + vec2i(1, 1), 0).r; return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
@@ -49,7 +49,7 @@ fn shadowIn(m: mat4x4f, layer: i32, p: vec3f, spread: f32, turn: f32, bias: f32)
   l += textureSampleCompareLevel(shadowMap, shadowSmp, uv + r * vec2f(0.0, 0.35), layer, z); l += textureSampleCompareLevel(shadowMap, shadowSmp, uv + r * vec2f(0.95, 0.1), layer, z); l += textureSampleCompareLevel(shadowMap, shadowSmp, uv + r * vec2f(-0.6, 0.8), layer, z);
   l += textureSampleCompareLevel(shadowMap, shadowSmp, uv + r * vec2f(-0.75, -0.55), layer, z); l += textureSampleCompareLevel(shadowMap, shadowSmp, uv + r * vec2f(0.35, -0.95), layer, z); return vec2f(l * 0.2, smooth01(0.004, 0.03, e));
 }
-// the car has a small map of its own: it lies as the near one does, around the car, 12 to 2.9 times closer (stage.as, camera)
+// the car has a small map of its own: it lies as the near one does, around the car, 12 to 2.9 times closer (stage.hyb, camera)
 fn carPlace(p: vec3f) -> vec3f { let v = (F.sh0 * vec4f(p - vec3f(F.cars[0].x, F.cars[0].z, F.cars[0].y), 0.0)).xyz; return vec3f(vec2f(v.x, -v.y) * 2.0689655 + 0.5, v.z + 0.6538462); }
 fn carFar(p: vec3f) -> bool { let d = p - vec3f(F.cars[0].x, F.cars[0].z, F.cars[0].y); return dot(d, d) > 150.0; } // its shadow ends here even in low sun: most dots stop at this line
 fn carOne(p: vec3f) -> f32 { if (carFar(p)) { return 1.0; } let q = carPlace(p); if (max(abs(q.x - 0.5), abs(q.y - 0.5)) > 0.49) { return 1.0; } return textureSampleCompareLevel(shadowMap, shadowSmp, q.xy, 3, q.z - 0.0004); }

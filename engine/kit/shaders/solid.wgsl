@@ -1,4 +1,4 @@
-// Things made of simple shapes (solid.as). look 1: painted wood, worn. look 2: beach stones. look 0: plain, coarse where it is rough
+// Things made of simple shapes (solid.hyb). look 1: painted wood, worn. look 2: beach stones. look 0: plain, coarse where it is rough
 //#include common
 struct Own { m: mat4x4f, was: mat4x4f, how: vec4f }; // how: look, wet
 @group(1) @binding(0) var<uniform> O: Own;

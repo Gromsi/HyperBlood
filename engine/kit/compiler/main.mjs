@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// blood port of an AnimaScript game:   node main.mjs <folder with main.as> <out package> [checked=1] [probe=1] [entry=entry-snow.as] [doors=sound_] [name=snow]
+// HyBlood scripts -> a Blood package:   node main.mjs <folder with main.hyb> <out package> [checked=1] [probe=1] [entry=entry-snow.hyb] [doors=sound_] [name=snow]
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, copyFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,29 +20,29 @@ const cc = new Compiler({ finals: new Set(FINAL), checked: o.checked === '1', ta
 const read = (p) => readFileSync(p, 'utf8'), lib = (f) => read(join(here, 'lib', f)), game = (f) => read(join(from, f))
 const add = (text, file, more) => cc.add(parse(text, file), { module: file, ...more })
 
-add(lib('prelude.as'), 'prelude')
-add(game('core.as'), 'core')
-if (existsSync(join(from, 'twinmath.as'))) add(game('twinmath.as'), 'twinmath')
-if (existsSync(join(from, 'rets.as'))) add(game('rets.as'), 'rets')
-add(lib('host.as'), 'host')
-if (existsSync(join(from, 'copies.as'))) add(game('copies.as'), 'copies')
+add(lib('prelude.hyb'), 'prelude')
+add(game('core.hyb'), 'core')
+if (existsSync(join(from, 'twinmath.hyb'))) add(game('twinmath.hyb'), 'twinmath')
+if (existsSync(join(from, 'rets.hyb'))) add(game('rets.hyb'), 'rets')
+add(lib('host.hyb'), 'host')
+if (existsSync(join(from, 'copies.hyb'))) add(game('copies.hyb'), 'copies')
 const CITY = o.game === 'city' // a game with a sound engine of its own for everything it plays
-const HAS = existsSync(join(from, 'Sound.as')) // the probed copy of a game is silent and has none
-if (CITY && !HAS) { add(lib('player.as'), 'player'); add(lib('quiet.as'), 'quiet'); add(lib('city.as'), 'city') }
-else add(lib('player.as'), 'player')
-if (!CITY && existsSync(join(from, 'Sound.as'))) {
-  let s = game('Sound.as'); const once = (a, b) => { if (s.split(a).length !== 2) throw new Error('Sound.as: ' + a); s = s.replace(a, () => b) }
+const HAS = existsSync(join(from, 'Sound.hyb')) // the probed copy of a game is silent and has none
+if (CITY && !HAS) { add(lib('player.hyb'), 'player'); add(lib('quiet.hyb'), 'quiet'); add(lib('city.hyb'), 'city') }
+else add(lib('player.hyb'), 'player')
+if (!CITY && existsSync(join(from, 'Sound.hyb'))) {
+  let s = game('Sound.hyb'); const once = (a, b) => { if (s.split(a).length !== 2) throw new Error('Sound.hyb: ' + a); s = s.replace(a, () => b) }
   once('knobs: Snapshot<StaticArray<f32>> = Snapshot.create<StaticArray<f32>>(256);', 'knobs: Knobs = new Knobs();')
   once('Audio.start(() => new SoundEngine(), s)', 'soundStart(s.seed)')
-  add(lib('sound.as'), 'sound'); add(s, 'Sound'); add(read(join(here, 'entry-sound.as')), 'entry_sound')
+  add(lib('sound.hyb'), 'sound'); add(s, 'Sound'); add(read(join(here, 'entry-sound.hyb')), 'entry_sound')
 }
-if (o.probe === '1') add(lib('probe.as'), 'probe')
+if (o.probe === '1') add(lib('probe.hyb'), 'probe')
 // A function and a variable of the same name (the readers of the data file): a call without `!` always means the function
 function oneName(src) {
   const vars = new Set([...src.matchAll(/^(?:export )?let (\w+)/gm)].map((m) => m[1])), twice = [...src.matchAll(/^(?:export )?function (\w+)\(/gm)].map((m) => m[1]).filter((n) => vars.has(n)); if (!twice.length) return src
   const set = new Set(twice); say(twice.length + ' functions share their name with a variable'); return src.replace(/(?<![.\w$])(\w+)\(/g, (all, n) => (set.has(n) ? n + '$f(' : all))
 }
-for (const f of read(join(from, 'MODULES')).split(/\s+/).filter(Boolean)) add(oneName(game(f + '.as')), f, { game: true }) // small files, in this order
+for (const f of read(join(from, 'MODULES')).split(/\s+/).filter(Boolean)) add(oneName(game(f + '.hyb')), f, { game: true }) // small files, in this order
 if (cc.errors.length) { console.log(cc.errors.join('\n')); process.exit(1) }
 say(`${cc.global.size} names read`)
 

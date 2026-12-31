@@ -1,4 +1,4 @@
-// AnimaScript -> Blood. Works out the type of every expression and writes readable Blood with the same meaning, bit for bit.
+// HyBlood -> Blood. Works out the type of every expression and writes readable Blood with the same meaning, bit for bit.
 //
 //   object              typed handle over the engine heap: `rider.speed()`, `rider.set_speed(v)`
 //   global              a field of the game `g`, which every function gets first; nothing hidden, several games can live side by side
@@ -35,7 +35,7 @@ export class Compiler {
   // ================================================================ reading
   add(tree, { module, always = false, game = false } = {}) {
     const f = { ...tree, names: new Map(), always, game, index: this.files.length, order: this.files.length }
-    // main.as carries all scripts in one text, each under a line with its name
+    // main.hyb carries all scripts in one text, each under a line with its name
     f.marks = [...tree.src.matchAll(/^\/\/ =+ (\w+)$/gm)].map((m) => [m.index, m[1]])
     f.module = module ?? tree.file; this.files.push(f)
     f.lines = null

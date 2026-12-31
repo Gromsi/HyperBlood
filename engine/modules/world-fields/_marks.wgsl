@@ -1,4 +1,4 @@
-// ---------- ground that remembers (ground.as). Needs `wrapSmp`
+// ---------- ground that remembers (ground.hyb). Needs `wrapSmp`
 @group(0) @binding(14) var marksWide: texture_2d<f32>;   // height to add (m), how loose, how wet, tread: 0 none, else 1 + way it was rolled 0..119
 @group(0) @binding(17) var<uniform> G: array<vec4f, 3>;  // wide window: middle xz, metres, metres of a cell; the same for the fine one; how wet everything is
 @group(0) @binding(18) var marksNear: texture_2d<f32>;
