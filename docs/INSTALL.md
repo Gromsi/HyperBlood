@@ -31,7 +31,7 @@ ok      Blood 0.0.28  blood 0.0.28
 ok      Chrome        found
 ```
 
-Chrome is only needed for `./hyperblood look`.
+Chrome is only needed for pictures, keys and measurements without a window (`look`, `press`, `cost` and [AI agents](AI.md)).
 
 ## 3. Try it
 

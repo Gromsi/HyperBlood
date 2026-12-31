@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "hyperblood": { "command": "./hyperblood", "args": ["mcp"] }
+  }
+}

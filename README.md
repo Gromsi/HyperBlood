@@ -69,6 +69,7 @@ Everything in `my-world` is yours to change. A good first try: in `src/main.hyb`
 | **Trees and grass** | grown by rules, from single leaves near you to whole woods far away |
 | **Light and film** | low sun, soft shadows, beams, a lens, movement blur, colour |
 | **Calculated frames** | draws every second picture and works out the one between, for weaker devices. A setting, off by default |
+| **AI first** | an MCP server and a command line: an agent makes a world, builds it, looks at it, plays it and measures it, all without a window. [How](docs/AI.md) |
 | **A car** | the physics: springs, tyres, engine, gears. Bring your own model |
 
 ## Commands
@@ -80,7 +81,18 @@ Everything in `my-world` is yours to change. A good first try: in `src/main.hyb`
 ./hyperblood play <folder>    builds it, serves it, and builds again whenever you save
 ./hyperblood build <folder>   only builds
 ./hyperblood look <folder>    takes a picture without opening a window
+./hyperblood press <folder>   presses keys and shows what happens: keys="W 2s, W+A 1s"
+./hyperblood cost <folder>    how long one picture takes on this computer
+./hyperblood mcp              the server for AI agents
 ```
+
+## With an AI
+
+```bash
+claude mcp add hyperblood -- "$PWD/hyperblood" mcp
+```
+
+Then ask for a world. Codex, Cursor and others work the same way: [docs/AI.md](docs/AI.md).
 
 ## What it cannot do yet
 
@@ -91,7 +103,7 @@ Everything in `my-world` is yours to change. A good first try: in `src/main.hyb`
 
 ## Guides
 
-[Install](docs/INSTALL.md) · [Worlds](docs/WORLDS.md) · [Scripts](docs/SCRIPTS.md) · [Drawing programs](docs/PROGRAMS.md) · [Changes](CHANGELOG.md)
+[Install](docs/INSTALL.md) · [With an AI](docs/AI.md) · [Worlds](docs/WORLDS.md) · [Scripts](docs/SCRIPTS.md) · [Drawing programs](docs/PROGRAMS.md) · [Changes](CHANGELOG.md)
 
 ## Licence
 
