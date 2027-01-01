@@ -1,6 +1,6 @@
 # Works of others in HyperBlood
 
-These parts keep their own licences. The HyperBlood License does not limit what those licences allow.
+HyperBlood itself is under the [MIT licence](LICENSE), copyright VACHARK INC. These parts keep their own licences.
 
 | Work | Where | Licence | Copyright |
 |---|---|---|---|
@@ -8,8 +8,9 @@ These parts keep their own licences. The HyperBlood License does not limit what 
 | [KinetiForge-Vehicle-System](https://github.com/myoozy/KinetiForge-Vehicle-System) | `engine/kit/src/car.hyb`, the physics of a car, is a port of its solvers | MIT | Copyright (c) 2025 Zhengyi Miao |
 | [Luau](https://github.com/luau-lang/luau) and Lua | `engine/kit/src/core.hyb` rebuilds the behaviour of its tables, strings and random numbers | MIT | Copyright (c) 2019-2026 Roblox Corporation. Copyright (c) 1994-2019 Lua.org, PUC-Rio |
 | [rive-wasm](https://github.com/rive-app/rive-wasm) | `engine/kit/host/host/pads.js` tells controllers to a scene the way this player does | MIT | Copyright (c) 2020-2021 Rive |
+| ["Porsche 911 3D Model GOLDEN"](https://sketchfab.com/3d-models/porsche-911-3d-model-golden-7b0f4b60716f4b23a0714cf9303a0802) | only in the films and pictures in `media/`: the car is made from it, with its badges removed and many parts changed or added. The model itself is not in this repository | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Mpgs Studios |
 
-Blood has notices of its own for works inside it: `~/.blood/toolchains/v0.0.28/THIRD-PARTY-NOTICES.md` after the installation. [To be checked before the first release: which of them have to go along with a finished project.]
+Blood has notices of its own for works inside it: `~/.blood/toolchains/v0.0.28/THIRD-PARTY-NOTICES.md` after the installation. Parts of its library go into every finished world, so publish that file together with your world.
 
 The pictures in `engine/kit/assets` (ground, bark, smoke, noise) were made for HyperBlood: with a picture model from our own words, or worked out by our own programs. No picture of anybody else is among them.
 

@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.0 (not published)
+## 0.1.0 (1 January 2027)
 
 The first version of HyperBlood as a repository of its own.
 

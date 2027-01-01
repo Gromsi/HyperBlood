@@ -7,7 +7,7 @@
 
 *Made with HyperBlood. Click a picture for the film. These demos are not part of the repository; a starting world of your own is.*
 
-> **Status: 0.1, private, not published.** The [licence](LICENSE.md) is a draft and not in force yet.
+> **Version 0.1, open source under the [MIT licence](LICENSE).** See it move and drive it yourself: **[hyperblood.io](https://hyperblood.io)**
 
 ## Where the Blood is
 
@@ -107,4 +107,4 @@ Then ask for a world. Codex, Cursor and others work the same way: [docs/AI.md](d
 
 ## Licence
 
-HyperBlood is not open source. In short, and only in the [draft](LICENSE.md) so far: **free to use, also to earn money, until you have earned a certain amount with it; the engine itself may not be changed or passed on; what you make is yours.** Parts made by others stay under their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE), copyright VACHARK INC: use it, change it, sell what you make with it, and keep the notice with the code. Parts made by others stay under their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
